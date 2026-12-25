@@ -94,6 +94,23 @@ This took three runs. Each run found something we then fixed:
 
 The first run's file is kept as `eval/synthetic/RESULTS-run1.md`.
 
+### Eval 2: real NCERT pages (`eval/ocr.mjs`)
+
+The set is 15 pages from 3 NCERT Class 4 books, from ncert.nic.in. They are not in this repo because the pages say "not to be republished". `eval/ncert/pdfpages.swift` renders them.
+
+Each page is read twice by Sarvam Vision:
+- the clean page;
+- a phone-style photo of it (tilted 2.5°, shadowed edges, grain, lower contrast, JPEG).
+
+The ground truth is the PDF's own text layer.
+
+| Measure | Clean page | Phone-style photo |
+|---|---|---|
+| Unique-word recall | 99.6% | 99.6% |
+| Median read time | 8.4 s | 8.4 s |
+
+Photo sorting: 12 pages as textbook and 3 exercise pages as worksheet. Full table: `eval/ncert/OCR-RESULTS.md`.
+
 **Planned eval:**
 - 50 NCERT pages and 20 real handwritten answer sheets;
 - OCR accuracy on print and on handwriting;

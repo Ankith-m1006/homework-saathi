@@ -1,0 +1,272 @@
+[
+ {
+  "id": "deap101-p3",
+  "book": "Looking Around (EVS, older)",
+  "clean": {
+   "recall": 1,
+   "hit": 78,
+   "of": 78,
+   "ms": 3144
+  },
+  "photo": {
+   "recall": 1,
+   "hit": 78,
+   "of": 78,
+   "ms": 8513,
+   "sorted": "textbook",
+   "conf": 1
+  }
+ },
+ {
+  "id": "deap101-p9",
+  "book": "Looking Around (EVS, older)",
+  "clean": {
+   "recall": 1,
+   "hit": 100,
+   "of": 100,
+   "ms": 2743
+  },
+  "photo": {
+   "recall": 1,
+   "hit": 100,
+   "of": 100,
+   "ms": 8529,
+   "sorted": "textbook",
+   "conf": 1
+  }
+ },
+ {
+  "id": "deev101-p13",
+  "book": "Our Wondrous World (EVS)",
+  "clean": {
+   "recall": 0.9864864864864865,
+   "hit": 73,
+   "of": 74,
+   "ms": 4120
+  },
+  "photo": {
+   "recall": 0.9864864864864865,
+   "hit": 73,
+   "of": 74,
+   "ms": 8583,
+   "sorted": "textbook",
+   "conf": 1
+  }
+ },
+ {
+  "id": "deev101-p5",
+  "book": "Our Wondrous World (EVS)",
+  "clean": {
+   "recall": 0.9923664122137404,
+   "hit": 130,
+   "of": 131,
+   "ms": 4618
+  },
+  "photo": {
+   "recall": 0.9923664122137404,
+   "hit": 130,
+   "of": 131,
+   "ms": 6861,
+   "sorted": "textbook",
+   "conf": 1
+  }
+ },
+ {
+  "id": "deev101-p7",
+  "book": "Our Wondrous World (EVS)",
+  "clean": {
+   "recall": 1,
+   "hit": 54,
+   "of": 54,
+   "ms": 4439
+  },
+  "photo": {
+   "recall": 0.9814814814814815,
+   "hit": 53,
+   "of": 54,
+   "ms": 8520,
+   "sorted": "textbook",
+   "conf": 1
+  }
+ },
+ {
+  "id": "deev101-p9",
+  "book": "Our Wondrous World (EVS)",
+  "clean": {
+   "recall": 1,
+   "hit": 91,
+   "of": 91,
+   "ms": 4333
+  },
+  "photo": {
+   "recall": 0.989010989010989,
+   "hit": 90,
+   "of": 91,
+   "ms": 8409,
+   "sorted": "textbook",
+   "conf": 1
+  }
+ },
+ {
+  "id": "deev103-p13",
+  "book": "Our Wondrous World (EVS)",
+  "clean": {
+   "recall": 0.9891304347826086,
+   "hit": 91,
+   "of": 92,
+   "ms": 4070
+  },
+  "photo": {
+   "recall": 1,
+   "hit": 92,
+   "of": 92,
+   "ms": 8390,
+   "sorted": "textbook",
+   "conf": 1
+  }
+ },
+ {
+  "id": "deev103-p5",
+  "book": "Our Wondrous World (EVS)",
+  "clean": {
+   "recall": 0.9852941176470589,
+   "hit": 67,
+   "of": 68,
+   "ms": 4098
+  },
+  "photo": {
+   "recall": 0.9852941176470589,
+   "hit": 67,
+   "of": 68,
+   "ms": 8434,
+   "sorted": "textbook",
+   "conf": 0.9998600678814124
+  }
+ },
+ {
+  "id": "demm101-p11",
+  "book": "Maths Mela (Maths)",
+  "clean": {
+   "recall": 1,
+   "hit": 47,
+   "of": 47,
+   "ms": 4149
+  },
+  "photo": {
+   "recall": 1,
+   "hit": 47,
+   "of": 47,
+   "ms": 8501,
+   "sorted": "textbook",
+   "conf": 0.9999850990610201
+  }
+ },
+ {
+  "id": "demm101-p3",
+  "book": "Maths Mela (Maths)",
+  "clean": {
+   "recall": 1,
+   "hit": 76,
+   "of": 76,
+   "ms": 4075
+  },
+  "photo": {
+   "recall": 1,
+   "hit": 76,
+   "of": 76,
+   "ms": 8359,
+   "sorted": "textbook",
+   "conf": 0.9999842646208024
+  }
+ },
+ {
+  "id": "demm101-p5",
+  "book": "Maths Mela (Maths)",
+  "clean": {
+   "recall": 1,
+   "hit": 54,
+   "of": 54,
+   "ms": 4142
+  },
+  "photo": {
+   "recall": 1,
+   "hit": 54,
+   "of": 54,
+   "ms": 8425,
+   "sorted": "worksheet",
+   "conf": 0.9999998807907271
+  }
+ },
+ {
+  "id": "demm101-p7",
+  "book": "Maths Mela (Maths)",
+  "clean": {
+   "recall": 1,
+   "hit": 75,
+   "of": 75,
+   "ms": 3979
+  },
+  "photo": {
+   "recall": 1,
+   "hit": 75,
+   "of": 75,
+   "ms": 6806,
+   "sorted": "textbook",
+   "conf": 0.9999992847447557
+  }
+ },
+ {
+  "id": "demm104-p3",
+  "book": "Maths Mela (Maths)",
+  "clean": {
+   "recall": 1,
+   "hit": 47,
+   "of": 47,
+   "ms": 3962
+  },
+  "photo": {
+   "recall": 1,
+   "hit": 47,
+   "of": 47,
+   "ms": 8421,
+   "sorted": "worksheet",
+   "conf": 0.9999992847447557
+  }
+ },
+ {
+  "id": "demm104-p7",
+  "book": "Maths Mela (Maths)",
+  "clean": {
+   "recall": 1,
+   "hit": 108,
+   "of": 108,
+   "ms": 3996
+  },
+  "photo": {
+   "recall": 1,
+   "hit": 108,
+   "of": 108,
+   "ms": 6869,
+   "sorted": "textbook",
+   "conf": 1
+  }
+ },
+ {
+  "id": "demm104-p9",
+  "book": "Maths Mela (Maths)",
+  "clean": {
+   "recall": 1,
+   "hit": 24,
+   "of": 24,
+   "ms": 4068
+  },
+  "photo": {
+   "recall": 1,
+   "hit": 24,
+   "of": 24,
+   "ms": 6848,
+   "sorted": "worksheet",
+   "conf": 0.9999485042359524
+  }
+ }
+]
