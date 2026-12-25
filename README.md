@@ -72,6 +72,28 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | Whole-page translation | 18–21 s | 2 runs |
 | Word quiz judgements | 4 of 4 correct | 4 answers |
 
+### Eval 1: synthetic set (`eval/synthetic`, run with `node eval/run.mjs`)
+
+The set has 8 printed worksheets (Maths, EVS, English) and 8 answer sheets with 40 answers. **The answers are written in 4 handwriting fonts with planted mistakes. This is not real children's handwriting.**
+
+| Measure | Result |
+|---|---|
+| OCR word recall, printed worksheets | 100% (234 of 234 words) |
+| Wrong answers caught | **8 of 8** |
+| Right answers marked wrong (false alarms) | **0 of 30** |
+| Right answers confirmed | 27 of 30 |
+| Right answers sent to the parent as "unsure" | 3 of 30: two handwritten 7s read as "?", one "400" vs "hundreds" key mismatch |
+| Crossed-out answers sent to the parent | 1 of 2. Vision read through the other strike-through and judged "55" as written. |
+| Wrong answers that got a guiding hint | 8 of 8 |
+| Time per sheet | median 5.5 s (3.1–18.6 s) |
+
+This took three runs. Each run found something we then fixed:
+- thousands commas in answer keys;
+- open questions like "name one source of water";
+- solver replies with missing rows.
+
+The first run's file is kept as `eval/synthetic/RESULTS-run1.md`.
+
 **Planned eval:**
 - 50 NCERT pages and 20 real handwritten answer sheets;
 - OCR accuracy on print and on handwriting;
