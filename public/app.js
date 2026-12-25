@@ -22,7 +22,7 @@ function dress(root = document) {
 }
 
 // ---------- views ----------
-const views = ['home', 'work', 'lesson', 'check', 'ask'];
+const views = ['home', 'work', 'lesson', 'check', 'ask', 'practice', 'words'];
 function show(v) { views.forEach((x) => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v !== 'lesson') stopAudio(); }
 document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { renderHome(); show('home'); }));
 
@@ -46,6 +46,7 @@ function renderHome() {
   const days = new Set(diary.map((e) => new Date(e.at).toDateString()));
   const dots = [4, 3, 2, 1, 0].map((k) => { const x = new Date(); x.setDate(x.getDate() - k); return { on: days.has(x.toDateString()), today: k === 0 }; });
   const n = dots.filter((x) => x.on).length;
+  renderWeek();
   $('streak').hidden = diary.length === 0;
   $('empty').hidden = diary.length > 0;
   $('dots').innerHTML = dots.map((x) => `<i class="${x.on ? (x.today ? 'today' : 'on') : ''}"></i>`).join('');
@@ -192,8 +193,6 @@ document.querySelectorAll('.wave').forEach((w) => {
   [5, 9, 14, 18, 12, 7, 15, 19, 10, 6, 13, 17, 9, 5, 8, 14, 18, 11, 7, 10, 16, 8, 5, 12, 17, 8, 6, 13].forEach((h) => { const s = document.createElement('span'); s.style.height = h + 'px'; w.appendChild(s); });
 });
 
-dress();
-renderHome();
 // ---------- answers ----------
 const BADGE = { right: ['ok', 'Right'], wrong: ['no', 'Wrong'], unsure: ['maybe', 'Unsure'], look: ['inf', 'You look'] };
 function openCheck(r) {
@@ -273,38 +272,167 @@ async function ask(payload) {
 
 $('a-form').addEventListener('submit', (e) => { e.preventDefault(); const t = $('a-text').value.trim(); if (!t) return; $('a-text').value = ''; ask({ text: t }); });
 
-// Hold to talk: record while the button is held (max 28 s; Saaras REST takes up to 30 s).
-let rec = null, chunks = [], recTimer = null, peak = 1, meter = null;
+// Hold to talk: record while a button is held (max 28 s; Saaras REST takes up to 30 s). Silence is never sent:
+// Saaras can invent words (even our keyterms) from silent audio.
 export const SILENCE_PEAK = 0.02;
-async function startRec(e) {
-  e.preventDefault();
-  if (rec) return;
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
-    const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].find((t) => window.MediaRecorder?.isTypeSupported?.(t)) || '';
-    rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
-    // Measure the loudest moment: Saaras can invent words (even our keyterms) from silence, so silence is never sent.
-    peak = 0;
+function holdToTalk(btn, status, idleText, onBlob) {
+  let rec = null, chunks = [], timer = null, peak = 1, meter = null;
+  async function start(e) {
+    e.preventDefault();
+    if (rec) return;
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
-      const buf = new Float32Array(an.fftSize);
-      meter = setInterval(() => { an.getFloatTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v)); peak = Math.max(peak, m); $('mic').style.setProperty('--lvl', Math.min(1, m * 2.5).toFixed(2)); }, 60);
-      stream.getTracks()[0].addEventListener('ended', () => ctx.close());
-      rec.addEventListener('stop', () => { clearInterval(meter); ctx.close().catch(() => {}); });
-    } catch { peak = 1; }
-    chunks = [];
-    rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
-    rec.onstop = () => { stream.getTracks().forEach((t) => t.stop()); const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); rec = null; $('mic').classList.remove('rec'); $('mic').style.setProperty('--lvl', 0); if (peak < SILENCE_PEAK) $('a-st').textContent = "I couldn't hear you. Hold the button and speak a little louder.";
-      else if (blob.size > 800) ask({ audio: blob }); else $('a-st').textContent = 'Too short. Hold the button while you speak.'; };
-    rec.start();
-    $('mic').classList.add('rec'); $('a-st').textContent = 'Listening… let go when done';
-    recTimer = setTimeout(stopRec, 28000);
-  } catch { $('a-st').textContent = 'The microphone is off. Allow it in the browser, or type below.'; }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].find((t) => window.MediaRecorder?.isTypeSupported?.(t)) || '';
+      rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
+      chunks = []; peak = 0;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
+        const buf = new Float32Array(an.fftSize);
+        meter = setInterval(() => { an.getFloatTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v)); peak = Math.max(peak, m); btn.style.setProperty('--lvl', Math.min(1, m * 2.5).toFixed(2)); }, 60);
+        rec.addEventListener('stop', () => { clearInterval(meter); ctx.close().catch(() => {}); });
+      } catch { peak = 1; }
+      rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        rec = null; btn.classList.remove('rec'); btn.style.setProperty('--lvl', 0);
+        if (peak < SILENCE_PEAK) status.textContent = "I couldn't hear you. Hold the button and speak a little louder.";
+        else if (blob.size > 800) { status.textContent = idleText; onBlob(blob); } else status.textContent = 'Too short. Hold the button while you speak.';
+      };
+      rec.start();
+      btn.classList.add('rec'); status.textContent = 'Listening… let go when done';
+      timer = setTimeout(stop, 28000);
+    } catch { status.textContent = 'The microphone is off. Allow it in the browser, or type instead.'; }
+  }
+  function stop() { clearTimeout(timer); if (rec && rec.state === 'recording') rec.stop(); }
+  btn.addEventListener('pointerdown', start);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, stop));
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-function stopRec() { clearTimeout(recTimer); if (rec && rec.state === 'recording') rec.stop(); }
-$('mic').addEventListener('pointerdown', startRec);
-['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => $('mic').addEventListener(ev, stopRec));
-$('mic').addEventListener('contextmenu', (e) => e.preventDefault());
+holdToTalk($('mic'), $('a-st'), 'Hold to ask in any language', (blob) => ask({ audio: blob }));
 
-window.saathi = { openLesson, openCheck, openAsk }; // handy for testing the lesson view
+async function transcribe(blob, keyterms = []) {
+  const r = await fetch(`/api/listen?k=${encodeURIComponent(keyterms.join(','))}`, { method: 'POST', headers: { 'content-type': blob.type.split(';')[0] || 'audio/webm' }, body: blob });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error); return j.text;
+}
+const postJSON = async (path, body) => { const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
+
+// ---------- feature 7: this week by subject ----------
+const WEEK = 7 * 24 * 3600 * 1000;
+function thisWeek() { return store.get('diary', []).filter((d) => Date.now() - d.at < WEEK); }
+function renderWeek() {
+  const wk = thisWeek();
+  const subj = {};
+  wk.filter((d) => d.kind !== 'answer_sheet').forEach((d) => { subj[d.subject] = (subj[d.subject] || 0) + 1; });
+  const checks = wk.filter((d) => d.kind === 'answer_sheet').length;
+  const chips = Object.entries(subj).map(([k, n]) => `<span class="chip">${esc(k)} · ${n}</span>`);
+  if (checks) chips.push(`<span class="chip">Answers checked · ${checks}</span>`);
+  $('week').innerHTML = chips.join(''); $('week').hidden = !chips.length;
+  const spots = weakSpots();
+  $('spots').hidden = !spots.length;
+  if (spots.length) $('spots').innerHTML = `<b><span class="kn">ಅಭ್ಯಾಸ ಬೇಕಾದದ್ದು</span> · Weak spots</b><span>${esc(spots[0].concept)}: missed ${spots[0].count} time${spots[0].count > 1 ? 's' : ''} this week${spots.length > 1 ? ` · +${spots.length - 1} more` : ''}. Tap for 3 practice questions.</span>`;
+  const words = wordBank();
+  $('wordbank').hidden = !words.length;
+  if (words.length) $('wordbank').innerHTML = `<b><span class="kn">ನನ್ನ ಪದಗಳು</span> · Your word bank</b><span>${words.length} English school words this week. 1-minute quiz.</span>`;
+}
+
+// ---------- feature 8: weak spots ----------
+function weakSpots() {
+  const by = {};
+  thisWeek().filter((d) => d.kind === 'answer_sheet').forEach((d) => (d.result.items || []).forEach((it) => {
+    if (it.status !== 'wrong' || !it.concept) return;
+    const k = it.concept.toLowerCase().trim();
+    (by[k] ||= { concept: k, count: 0, examples: [] }).count++;
+    if (by[k].examples.length < 4) by[k].examples.push(it.question);
+  }));
+  return Object.values(by).sort((a, b) => b.count - a.count);
+}
+let practice = null;
+function openPractice(concept) {
+  const spots = weakSpots();
+  const spot = spots.find((x) => x.concept === concept) || spots[0];
+  if (!spot) return;
+  $('p-list').innerHTML = spots.map((x) => `<button type="button" class="spotrow${x === spot ? ' on' : ''}" data-c="${esc(x.concept)}"><span>${esc(x.concept)}</span><span>missed ${x.count}×</span></button>`).join('');
+  $('p-list').querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => openPractice(b.dataset.c)));
+  $('p-concept').textContent = spot.concept;
+  $('p-qs').innerHTML = '<div class="shimmer"></div><div class="shimmer" style="width:70%"></div>';
+  $('p-check').hidden = true;
+  $('p-st').textContent = 'Making 3 fresh questions at the same level…';
+  show('practice');
+  postJSON(`/api/practice?lang=${encodeURIComponent(lang.value)}`, { concept: spot.concept, examples: spot.examples })
+    .then((j) => {
+      practice = j;
+      $('p-st').textContent = 'Ask your child these out loud. Type or say what they answer, then check.';
+      $('p-qs').innerHTML = j.items.map((q, i) => `<div class="pq" data-i="${i}"><span class="kn">${esc(q.question_local)}</span><span class="sub">${esc(q.question)}</span>
+        <div class="row2"><button class="hear" type="button" data-h="${i}">🔊 Hear</button><input data-a="${i}" inputmode="text" placeholder="Child's answer" aria-label="Child's answer"><span class="badge" data-b="${i}" hidden></span></div></div>`).join('');
+      $('p-qs').querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click', () => sayAloud(j.items[Number(b.dataset.h)].question_local)));
+      $('p-check').hidden = false;
+    })
+    .catch((e) => { $('p-st').textContent = e.message; $('p-qs').innerHTML = ''; });
+}
+$('spots').addEventListener('click', () => openPractice());
+$('p-check').addEventListener('click', async () => {
+  if (!practice) return;
+  const items = practice.items.map((q, i) => ({ question: q.question, expected: q.expected, child_answer: $('p-qs').querySelector(`[data-a="${i}"]`).value.trim() }));
+  if (items.every((i) => !i.child_answer)) { $('p-st').textContent = "Type your child's answers first."; return; }
+  $('p-st').textContent = 'Checking…';
+  try {
+    const { items: res } = await postJSON('/api/practice/check', { items });
+    res.forEach((r, i) => { const b = $('p-qs').querySelector(`[data-b="${i}"]`); const [cls, word] = BADGE[r.status] || BADGE.unsure; b.className = 'badge ' + cls; b.textContent = items[i].child_answer ? word : '—'; b.hidden = false; });
+    const right = res.filter((r) => r.status === 'right').length;
+    $('p-st').textContent = `${right} of ${res.length} right.${right === res.length ? ' Well done!' : ' For a wrong one, ask your child to show it with rotis or coins.'}`;
+    const log = store.get('practiceLog', []); log.unshift({ at: Date.now(), concept: practice.concept, right, of: res.length }); store.set('practiceLog', log.slice(0, 50));
+  } catch (e) { $('p-st').textContent = e.message; }
+});
+
+// ---------- feature 9: the parent's word bank ----------
+function wordBank() {
+  const seen = new Map();
+  thisWeek().filter((d) => d.kind !== 'answer_sheet').forEach((d) => (d.result.terms || []).forEach((t) => { const k = t.en.toLowerCase(); if (!seen.has(k)) seen.set(k, { ...t, lang: d.result.lang }); }));
+  return [...seen.values()];
+}
+let quiz = { words: [], i: 0, score: store.get('wordScore', {}) };
+function openWords() {
+  quiz.words = wordBank().sort((a, b) => (quiz.score[a.en.toLowerCase()] || 0) - (quiz.score[b.en.toLowerCase()] || 0));
+  if (!quiz.words.length) return;
+  quiz.i = 0;
+  $('w-count').textContent = `${quiz.words.length} words`;
+  $('w-list').innerHTML = quiz.words.map((t) => `<div class="term"><span class="lab">${(quiz.score[t.en.toLowerCase()] || 0) > 0 ? '✓ known' : 'learning'}</span><code>${esc(t.en)}</code><span class="kn">${esc(t.script || '')} <small>· ${esc(t.meaning_local)}</small></span></div>`).join('');
+  showWord();
+  show('words');
+}
+function showWord() {
+  const t = quiz.words[quiz.i % quiz.words.length];
+  $('w-word').textContent = t.en;
+  $('w-verdict').hidden = true; $('w-next').hidden = true; $('w-text').value = '';
+  sayAloud(`${t.en}?`, 'en-IN');
+}
+async function checkMeaning(answer) {
+  const t = quiz.words[quiz.i % quiz.words.length];
+  $('w-st').textContent = 'Checking…';
+  try {
+    const r = await postJSON('/api/word/check', { word: t.en, meaning: t.meaning_local, answer });
+    const msg = { right: ['right', 'ಸರಿ! Right.'], almost: ['almost', 'Almost. Here is the meaning again:'], wrong: ['wrong', 'Not yet. The meaning is:'] }[r.verdict];
+    $('w-verdict').className = 'verdict ' + msg[0];
+    $('w-verdict').innerHTML = `${esc(msg[1])} <span class="kn">${esc(t.script || '')} · ${esc(t.meaning_local)}</span><span class="sub">You said: ${esc(answer)}</span>`;
+    $('w-verdict').hidden = false; $('w-next').hidden = false;
+    if (r.verdict === 'right') { quiz.score[t.en.toLowerCase()] = (quiz.score[t.en.toLowerCase()] || 0) + 1; store.set('wordScore', quiz.score); }
+    else sayAloud(`${t.script || t.en}. ${t.meaning_local}`, t.lang);
+  } catch (e) { $('w-verdict').className = 'verdict wrong'; $('w-verdict').textContent = e.message; $('w-verdict').hidden = false; }
+  $('w-st').textContent = 'Hold to answer';
+}
+$('wordbank').addEventListener('click', openWords);
+$('w-form').addEventListener('submit', (e) => { e.preventDefault(); const v = $('w-text').value.trim(); if (v) checkMeaning(v); });
+$('w-next').addEventListener('click', () => { quiz.i++; showWord(); });
+holdToTalk($('w-mic'), $('w-st'), 'Hold to answer', async (blob) => {
+  $('w-st').textContent = 'Listening…';
+  try { const text = await transcribe(blob, [quiz.words[quiz.i % quiz.words.length].en]); if (text) { $('w-text').value = text; checkMeaning(text); } else $('w-st').textContent = "I couldn't hear that. Try again."; }
+  catch (e) { $('w-st').textContent = e.message; }
+});
+
+window.saathi = { openLesson, openCheck, openAsk, openPractice, openWords };
+
+// Start last, once every part of the app above is defined.
+dress();
+renderHome();

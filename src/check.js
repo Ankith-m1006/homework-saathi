@@ -112,8 +112,49 @@ export async function givesAway(rows) {
   return rows.map((r, i) => (out.answers?.[`h${i}`]?.noul ?? 1) > LEAK_ABOVE);
 }
 
+// Answer keys come from 105B, which can slip ("half of 8 = 5"). A second, independent 105B pass with more reasoning
+// solves every question again; where the two disagree, the key is not trusted.
+export const SOLVE_SCHEMA = {
+  name: 'solutions',
+  schema: { type: 'object', additionalProperties: false, required: ['answers'], properties: { answers: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 'answer'], properties: { i: { type: 'integer' }, answer: { type: 'string' } } } } } },
+};
+export const sameAnswer = (a, b) => {
+  const n = (x) => String(x ?? '').toLowerCase().replace(/[\s.]+$/g, '').replace(/\s+/g, '').replace(/^0+(\d)/, '$1');
+  if (n(a) === n(b)) return true;
+  const num = (x) => { const m = /^(-?\d+)\/(\d+)$/.exec(n(x)); return m ? m[1] / m[2] : /^-?\d+(\.\d+)?$/.test(n(x)) ? Number(n(x)) : NaN; };
+  return !Number.isNaN(num(a)) && Math.abs(num(a) - num(b)) < 1e-9;
+};
+export async function verifyKeys(items) {
+  const todo = items.map((it, i) => ({ i, question: it.question })).filter((_, i) => items[i].expected && items[i].expected !== 'drawing');
+  if (!todo.length) return items.map(() => true);
+  // The solver sometimes renumbers its rows (starting at 1, or 0..n-1 of the subset); match by i when the ids line up,
+  // otherwise by order. One retry if nothing comes back.
+  let got = {};
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { data } = await sarvam.chat({ schema: SOLVE_SCHEMA, maxTokens: 3000, temperature: 0, reasoning: attempt ? 'low' : 'medium', messages: [
+      { role: 'system', content: 'Solve each primary-school question. Reply with only the short final answer for each ("3", "1/3"). Copy each i exactly as given, one answer per question.' },
+      { role: 'user', content: JSON.stringify(todo) },
+    ] });
+    const rows = data.answers || [];
+    const ids = new Set(todo.map((t) => t.i));
+    const byId = rows.every((r) => ids.has(r.i)) && new Set(rows.map((r) => r.i)).size === rows.length;
+    got = byId ? Object.fromEntries(rows.map((r) => [r.i, r.answer])) : rows.length === todo.length ? Object.fromEntries(todo.map((t, k) => [t.i, rows[k].answer])) : {};
+    if (Object.keys(got).length) break;
+  }
+  const ok = items.map((it, i) => (it.expected === 'drawing' || !it.expected ? true : got[i] !== undefined && sameAnswer(got[i], it.expected)));
+  // Same answer, different wording ("5, 8" vs "numerator 5, denominator 8"): Sarvam Prism decides.
+  const unsure = ok.map((v, i) => (!v && got[i] !== undefined ? i : -1)).filter((i) => i >= 0);
+  if (unsure.length) {
+    const questions = Object.fromEntries(unsure.map((i) => [`k${i}`, { type: 'noul', instructions: `Question: ${items[i].question}\nAnswer A: ${items[i].expected}\nAnswer B: ${got[i]}\nDo A and B give the same final answer to the question?` }]));
+    const out = await sarvam.decide({ state: 'Comparing two answer keys for a primary-school question.', questions }).catch(() => null);
+    unsure.forEach((i) => { if ((out?.answers?.[`k${i}`]?.noul ?? 0) > 0.7) ok[i] = true; });
+  }
+  return ok;
+}
+
 export function finalStatus(it) {
   if (it.expected === 'drawing') return 'look';
+  if (it.keyOk === false) return 'unsure';
   if (it.verdict === 'unreadable' || it.confidence < UNSURE_BELOW) return 'unsure';
   return it.verdict; // right | wrong
 }
@@ -139,7 +180,8 @@ export async function checkAnswers(image, { mime = 'image/jpeg', lang = 'kn-IN',
   mark('match');
 
   stage('judging');
-  const judged = items.length ? await judge(items) : [];
+  const [judged, keys] = items.length ? await Promise.all([judge(items), verifyKeys(items).catch(() => items.map(() => true))]) : [[], []];
+  judged.forEach((it, i) => { it.keyOk = keys[i]; });
   const results = judged.map((it) => ({ ...it, status: finalStatus(it) }));
   mark('judge');
 
@@ -157,8 +199,8 @@ export async function checkAnswers(image, { mime = 'image/jpeg', lang = 'kn-IN',
       const rows = fb.data.items || [];
       const got = todo.map((i, k) => [i, rows.find((f) => f.n === `w${i}`) || rows[k]]).filter(([, f]) => f);
       // Prism checks each hint for a give-away; leaky hints are retried once, then dropped.
-      const leaks = await givesAway(got.map(([i, f]) => ({ ...wrong[i], hint: `${f.what_went_wrong} ${f.ask}` })));
-      got.forEach(([i, f], k) => { if (!leaks[k]) fbFor.set(wrong[i], f); });
+      const leaks = await givesAway(got.map(([i, f]) => ({ ...wrong[i], hint: `${f.what_went_wrong || ''} ${f.ask || ''}` })));
+      got.forEach(([i, f], k) => { if (!leaks[k] && f.ask?.trim() && f.what_went_wrong?.trim()) fbFor.set(wrong[i], f); });
       todo = todo.filter((i) => !fbFor.has(wrong[i]));
     }
     // Into the parent's language with Sarvam Translate.

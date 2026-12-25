@@ -5,7 +5,7 @@
 //   decides whether the parent's own-language answer matches the meaning.
 import * as sarvam from './sarvam.js';
 import { LANGS } from './explain.js';
-import { judge, finalStatus } from './check.js';
+import { judge, finalStatus, verifyKeys } from './check.js';
 
 export const PRACTICE_SCHEMA = {
   name: 'practice',
@@ -29,12 +29,19 @@ export async function makePractice({ concept, examples = [], lang = 'kn-IN' }) {
     schema: PRACTICE_SCHEMA, maxTokens: 1500, temperature: 0.6,
     messages: [
       { role: 'system', content: `You write practice questions for a primary-school child, for the parent to ask out loud at home.
-Make exactly 3 NEW questions on the concept given, at the same level as the examples (same kind of numbers), each different from the examples.
+Make exactly 4 NEW questions on the concept given, at the same level as the examples (same kind of numbers), each different from the examples.
 question: short English, as on a worksheet. question_local: the same question in simple spoken ${L}, using things at home (rotis, coins, marbles). expected: the short correct answer ("3", "1/3").` },
       { role: 'user', content: JSON.stringify({ concept, examples: examples.slice(0, 4) }) },
     ],
   });
-  return { concept, items: (data.items || []).slice(0, 3) };
+  // Only questions whose answer a second, independent pass agrees with are kept.
+  const tidy = (q) => String(q).replace(/^\s*(examples?:\s*)?(q?\d+[.)]\s*)?/i, '').replace(/\s*_{2,}\s*/g, ' ').trim();
+  const key = (q) => tidy(q).toLowerCase().replace(/\W+/g, '');
+  const seen = new Set(examples.map(key));
+  const items = (data.items || []).map((q) => ({ ...q, question: tidy(q.question), question_local: tidy(q.question_local) }))
+    .filter((q) => { const k = key(q.question); if (!k || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4);
+  const ok = await verifyKeys(items);
+  return { concept, items: items.filter((_, i) => ok[i]).slice(0, 3), dropped: ok.filter((x) => !x).length };
 }
 
 // items: [{question, expected, child_answer}] -> Prism verdicts with the same "unsure" rule as answer checks.
@@ -51,11 +58,16 @@ export async function checkWord({ word, meaning, answer }) {
     questions: {
       w: {
         type: 'choice',
-        instructions: `English school word: "${word}"\nMeaning taught: "${meaning}"\nThe parent said it means: "${answer}"\nThe parent may answer in any Indian language or mix. Do they have the right idea?`,
-        criteria: { right: 'Same idea as the meaning taught, even in other words.', partly: 'Part of the idea, but something important is missing or mixed up.', wrong: 'A different idea, or no real answer.' },
+        instructions: `English school word: "${word}"\nMeaning taught: "${meaning}"\nThe parent said it means: "${answer}"\nThe parent may answer in any Indian language, in any script, or mix languages. Judge only the idea, not the wording.`,
+        criteria: {
+          right: 'The answer gives the same idea as the meaning taught, even in other words or another language.',
+          wrong: 'The answer describes something else (for example the meaning of a different school word, like bottom number instead of top number), is only partly right, or says they do not know.',
+        },
       },
     },
   });
   const a = out.answers?.w || {};
-  return { verdict: a.choice || 'wrong', confidence: a.confidence ?? 0 };
+  // Low confidence is shown as "almost": the parent gets the meaning again instead of a hard "wrong".
+  const verdict = a.choice === 'right' && (a.confidence ?? 0) >= 0.6 ? 'right' : a.choice === 'right' ? 'almost' : 'wrong';
+  return { verdict, confidence: a.confidence ?? 0 };
 }

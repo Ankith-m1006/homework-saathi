@@ -119,7 +119,10 @@ export async function visionClassify(buf, { filename = 'page.jpg', mime = 'image
 }
 
 // ---------- Sarvam 105B ----------
-export async function chat({ messages, model = MODELS.chat, schema, maxTokens = 2500, reasoning = 'low', temperature = 0.2 }) {
+let chatOverride = null;
+export const setChatForTests = (fn) => { chatOverride = fn; };
+export async function chat(opts) { return chatOverride ? chatOverride(opts) : realChat(opts); }
+async function realChat({ messages, model = MODELS.chat, schema, maxTokens = 2500, reasoning = 'low', temperature = 0.2 }) {
   // Structured replies now and then come back empty or cut off; retry once with reasoning off, then fail clearly.
   for (let attempt = 0; ; attempt++) {
     const body = { model, messages, max_tokens: maxTokens, temperature, reasoning_effort: attempt ? 'none' : reasoning };

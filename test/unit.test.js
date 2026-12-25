@@ -45,7 +45,7 @@ test('schema is strict: every property required, no extras', () => {
   walk(EXPLAIN_SCHEMA.schema);
 });
 
-import { finalStatus, pairsLookReal, pairsPrompt, PAIRS_SCHEMA, FEEDBACK_SCHEMA, UNSURE_BELOW } from '../src/check.js';
+import { sameAnswer, finalStatus, pairsLookReal, pairsPrompt, PAIRS_SCHEMA, FEEDBACK_SCHEMA, UNSURE_BELOW } from '../src/check.js';
 test('low Prism confidence becomes "unsure", drawings go to the parent', () => {
   assert.equal(finalStatus({ verdict: 'wrong', confidence: 0.93, expected: '3' }), 'wrong');
   assert.equal(finalStatus({ verdict: 'right', confidence: UNSURE_BELOW - 0.01, expected: '3' }), 'unsure');
@@ -90,4 +90,26 @@ test('garbled transliteration is not shown', () => {
   assert.equal(looksClean('ye numerator kya hota hai?', 'ये न्यूमरेटर क्या होता है?'), true);
   assert.equal(looksClean('numerator na artham enti?', 'హ్యాష్ట్యాగ్ #ఎన్.యు.ఎమ్.ఈ.ఆర్.ఏ.ఈ.టి.ఏ అంటే ఏమిటి?'), false);
   assert.equal(looksClean('idu yaake?', null), false);
+});
+
+test('answer keys compare numbers, fractions and spacing sensibly', () => {
+  assert.ok(sameAnswer('3', ' 3 '));
+  assert.ok(sameAnswer('1/2', '0.5'));
+  assert.ok(sameAnswer('1/3', '1/3.'));
+  assert.ok(!sameAnswer('5', '4'));
+  assert.equal(finalStatus({ verdict: 'right', confidence: 0.99, expected: '5', keyOk: false }), 'unsure');
+});
+
+import { makePractice } from '../src/practice.js';
+test('practice drops repeats of the example and tidies numbering', async () => {
+  const sarvam = await import('../src/sarvam.js');
+  // stub the two model calls for this unit test
+  const fake = async ({ schema }) => schema.name === 'practice'
+    ? { data: { items: [{ question: '6. Which is bigger, 1/3 or 1/5? _______', question_local: 'x', expected: '1/3' }, { question: 'Which is bigger, 1/2 or 1/4? ____', question_local: 'y', expected: '1/2' }] } }
+    : { data: { answers: [{ i: 0, answer: '1/2' }] } };
+  const { setChatForTests } = sarvam;
+  setChatForTests(fake);
+  const r = await makePractice({ concept: 'comparing fractions', examples: ['5. Which is bigger, 1/3 or 1/5? _______'] });
+  setChatForTests(null);
+  assert.deepEqual(r.items.map((i) => i.question), ['Which is bigger, 1/2 or 1/4?']);
 });

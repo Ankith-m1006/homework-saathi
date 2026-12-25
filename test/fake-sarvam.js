@@ -68,7 +68,8 @@ export function fakeSarvam() {
         const b = JSON.parse(bodyU);
         const name = b.response_format?.json_schema?.name;
         if (name === 'explanation' && fakeFlags.truncateOnce) { fakeFlags.truncateOnce = false; return json(200, { choices: [{ finish_reason: 'length', message: { role: 'assistant', content: '{"subject": "Ma' } }] }); }
-        const content = name ? JSON.stringify(CHAT[name]) : 'ಸರಿ.';
+        let content = name ? JSON.stringify(CHAT[name]) : 'ಸರಿ.';
+        if (name === 'solutions') { const qs = JSON.parse(b.messages[1].content); const key = { '1/2 + 1/2': '1', 'What is 1/4 of 8?': '2', 'What is half of 6?': '3', 'Which is bigger, 1/3 or 1/5?': '1/3', 'What is half of 10?': '5', 'What is half of 4?': '2', 'What is half of 8?': '4' }; content = JSON.stringify({ answers: qs.map((q) => ({ i: q.i, answer: key[q.question] ?? '?' })) }); }
         return json(200, { choices: [{ message: { role: 'assistant', content, reasoning_content: '...' } }], usage: { prompt_tokens: 900, completion_tokens: 300 } });
       }
       if (p === '/v2/systemone') {
