@@ -164,3 +164,12 @@ test('spend caps: per visitor per hour, and a daily budget', () => {
   assert.equal(allow('photo', '1.1.1.1', t + 3601e3).ok, true); // an hour later
   _reset();
 });
+
+import { namesTheAnswer } from '../src/check.js';
+test('a hint that names the answer is caught', () => {
+  const q = 'Which is bigger, 1/3 or 1/5?';
+  assert.equal(namesTheAnswer({ question: q, expected: '1/3', hint: 'It does not show that 1/3 is larger than 1/5.' }), true);
+  assert.equal(namesTheAnswer({ question: q, expected: '1/3', hint: 'Cut one roti into 3 and one into 5. Which piece is bigger?' }), false);
+  assert.equal(namesTheAnswer({ question: 'What is half of 6?', expected: '3', hint: 'Share 6 rotis between 2 people: each gets 3.' }), true);
+  assert.equal(namesTheAnswer({ question: 'What is half of 6?', expected: '3', hint: 'Share 6 rotis between 2 people. How many does each get?' }), false);
+});

@@ -52,7 +52,7 @@ export const FEEDBACK_SYSTEM = `You help a parent help their child fix homework 
 Return one item per wrong answer, with n copied exactly from the input.
 what_went_wrong: one short sentence on why the child's answer does not fit, without giving the right answer. Name a cause ONLY when the child's answer clearly shows it; never invent working the child did not write.
 ask: ONE guiding question that leads the child to find the mistake, using things at home (rotis, coins, cups). It needs thinking or counting, not yes/no, and it must not contain the right answer.
-Never state, hint at, or confirm the correct answer anywhere.`;
+Never state, hint at, or confirm the correct answer anywhere. For questions that choose between options ("which is bigger, A or B?"), never say which option is right, bigger or smaller; ask the child to compare them with real things instead.`;
 
 export function pairsPrompt(answersText, worksheetText) {
   return [
@@ -103,13 +103,27 @@ export function pairsLookReal(items, ocr) {
 }
 
 // Sarvam Prism, yes/no question: does this hint give the child the answer?
-export const LEAK_ABOVE = 0.5;
+export const LEAK_ABOVE = 0.35;
 export async function givesAway(rows) {
   if (!rows.length) return [];
   const questions = {};
   rows.forEach((r, i) => { questions[`h${i}`] = { type: 'noul', instructions: `Homework question: ${r.question}\nCorrect answer: ${r.expected}\nHint written for the child: "${r.hint}"\nDoes the hint state or directly give away the correct answer?` }; });
   const out = await sarvam.decide({ state: 'Checking that homework hints guide the child without giving the answer.', questions });
-  return rows.map((r, i) => (out.answers?.[`h${i}`]?.noul ?? 1) > LEAK_ABOVE);
+  return rows.map((r, i) => (out.answers?.[`h${i}`]?.noul ?? 1) > LEAK_ABOVE || namesTheAnswer(r));
+}
+
+// Plain-text backstop for choice questions: "1/3 is larger than 1/5" names the answer even if Prism lets it through.
+export function namesTheAnswer({ question, expected, hint }) {
+  const e = String(expected || '').trim().toLowerCase();
+  if (!e || e.length > 30) return false;
+  const h = String(hint || '').toLowerCase();
+  const esc = e.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  const choice = /\b(which|bigger|smaller|greater|larger|more|less)\b/i.test(question);
+  if (choice && new RegExp(`${esc}\\s+(is|are)\\s+(the\\s+)?(bigger|larger|greater|smaller|less|more|right|correct)`).test(h)) return true;
+  if (choice && new RegExp(`(bigger|larger|greater|smaller|correct)\\s+(one\\s+)?(is|was)\\s+${esc}\\b`).test(h)) return true;
+  // a number answer that is not in the question and appears in the hint, e.g. "half of 6 is 3"
+  if (/^\d+(\.\d+)?$/.test(e) && !new RegExp(`\\b${esc}\\b`).test(question.toLowerCase()) && new RegExp(`\\b${esc}\\b`).test(h)) return true;
+  return false;
 }
 
 // Answer keys come from 105B, which can slip ("half of 8 = 5"). A second, independent 105B pass with more reasoning
