@@ -126,6 +126,15 @@ test('ask refuses empty audio and unknown pages', async () => {
   assert.equal((await fetch(u('/api/ask?ws=abc'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"text":"hi"}' })).status, 404);
 });
 
+test('feature 5: hear a school word, cached after the first time', async () => {
+  const say = () => fetch(u('/api/say?lang=kn-IN'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'numerator. ನ್ಯೂಮರೇಟರ್. ಮೇಲಿನ ಸಂಖ್ಯೆ' }) });
+  const n = calls.filter((c) => c.path === '/text-to-speech').length;
+  const a = await say(); assert.equal(a.status, 200); assert.equal(a.headers.get('content-type'), 'audio/mpeg');
+  await say();
+  assert.equal(calls.filter((c) => c.path === '/text-to-speech').length, n + 1);
+  assert.equal((await fetch(u('/api/say'), { method: 'POST', body: '{}' })).status, 400);
+});
+
 test('a cut-off 105B reply is retried, not shown as a crash', async () => {
   fakeFlags.truncateOnce = true;
   const { result } = await run('/api/explain', Buffer.concat([page, Buffer.from('another photo')]));

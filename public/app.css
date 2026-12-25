@@ -331,3 +331,5 @@ body{margin:0;background:var(--sf-2)}
 .mic2.rec .glyph{background:linear-gradient(180deg,#f7b77d,var(--orange-700));box-shadow:inset 0 1px #ffffffa0,0 0 0 6px #feede6aa}
 @media (prefers-reduced-motion:reduce){.mic2 .ring2{transform:none}}
 .micwrap{gap:22px;padding-top:18px;padding-bottom:10px}
+.term{border:none;font:inherit;text-align:left;cursor:pointer;color:inherit}
+.term:active{transform:scale(.97)}

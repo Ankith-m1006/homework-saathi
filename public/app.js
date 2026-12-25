@@ -121,6 +121,14 @@ function save(result) {
 
 // ---------- lesson ----------
 const audio = $('l-audio');
+const sayer = new Audio();
+async function sayAloud(text, l = lang.value) {
+  try {
+    const r = await fetch(`/api/say?lang=${encodeURIComponent(l)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+    if (!r.ok) return;
+    sayer.src = URL.createObjectURL(await r.blob()); stopAudio(); sayer.play().catch(() => {});
+  } catch {}
+}
 let currentLesson = null;
 function openLesson(r) {
   currentLesson = r;
@@ -129,7 +137,8 @@ function openLesson(r) {
   $('l-topic').textContent = r.topic_local;
   $('l-topic-en').textContent = r.topic_en;
   $('l-glance').innerHTML = (r.glance || []).map((g) => `<li>${esc(g)}</li>`).join('');
-  $('l-terms').innerHTML = (r.terms || []).map((t) => `<div class="term"><span class="lab">Aa · Transliteration</span><code>${esc(t.en)}</code><span class="kn">${esc(t.script || t.en)} <small>· ${esc(t.meaning_local)}</small></span></div>`).join('');
+  $('l-terms').innerHTML = (r.terms || []).map((t, i) => `<button class="term" type="button" data-t="${i}"><span class="lab">🔊 Tap to hear</span><code>${esc(t.en)}</code><span class="kn">${esc(t.script || t.en)} <small>· ${esc(t.meaning_local)}</small></span></button>`).join('');
+  $('l-terms').querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { const t = r.terms[Number(b.dataset.t)]; sayAloud(`${t.en}. ${t.script || ''}. ${t.meaning_local}`, r.lang); }));
   $('l-ask').textContent = r.ask_child?.local || '';
   $('l-ask-en').textContent = r.ask_child?.en || '';
   $('l-page').textContent = r.page || '';

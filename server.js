@@ -3,7 +3,7 @@ import http from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
-import { loadEnv } from './src/sarvam.js';
+import { loadEnv, speak } from './src/sarvam.js';
 import { explainPage, LANGS } from './src/explain.js';
 import { checkAnswers } from './src/check.js';
 import { translatePage } from './src/pagetr.js';
@@ -117,6 +117,17 @@ const server = http.createServer(async (req, res) => {
         })
         .catch((e) => { Object.assign(job, { stage: 'error', error: friendly(e) }); console.log('[ask] error', e.status || '', e.message); });
       return send(res, 202, { id });
+    }
+    // Feature 5: hear a school word and its meaning. Short text only; cached by text + language.
+    if (req.method === 'POST' && url.pathname === '/api/say') {
+      const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
+      let text = '';
+      try { text = String(JSON.parse((await body(req)).toString('utf8')).text || '').trim(); } catch {}
+      if (!text || text.length > 300) return send(res, 400, { error: 'Nothing to say.' });
+      const file = join(CACHE, `say-${createHash('sha256').update(lang + '|' + text).digest('hex').slice(0, 24)}.mp3`);
+      if (!existsSync(file)) writeFileSync(file, (await speak(text, { language: lang })).audio);
+      res.writeHead(200, { 'content-type': 'audio/mpeg' });
+      return res.end(readFileSync(file));
     }
     if (req.method === 'GET' && url.pathname.startsWith('/api/job/')) {
       const job = jobs.get(url.pathname.slice(9));
