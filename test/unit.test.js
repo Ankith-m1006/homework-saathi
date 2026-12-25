@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { unzip } from '../src/sarvam.js';
 import { pickKind, explainPrompt, EXPLAIN_SCHEMA, dedupeTerms, grounded } from '../src/explain.js';
 
-test('unzip reads stored and deflated entries', () => {
+test('unzip reads stored and deflated entries', async (t) => {
+  try { execFileSync('zip', ['-v'], { stdio: 'ignore' }); } catch { return t.skip('no zip binary on this machine'); }
   const d = mkdtempSync(join(tmpdir(), 'hs-'));
   writeFileSync(join(d, 'page.md'), '# Fractions\n'.repeat(50));
   writeFileSync(join(d, 'a.txt'), 'x');

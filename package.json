@@ -4,6 +4,6 @@
   "description": "Helps parents guide their child's English-medium homework in their own language. Built on Sarvam AI.",
   "type": "module",
   "license": "MIT",
-  "scripts": { "start": "node server.js", "test": "node --test test/" },
+  "scripts": { "start": "node server.js", "test": "node --test test/*.test.js" },
   "engines": { "node": ">=20" }
 }
