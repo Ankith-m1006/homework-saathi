@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
-import { fakeSarvam, calls } from './fake-sarvam.js';
+import { fakeSarvam, calls, fakeFlags } from './fake-sarvam.js';
 
 const FAKE = 5288, APP = 5289;
 let fake, app;
@@ -94,6 +94,13 @@ test('feature 2: page through Sarvam document translation', async () => {
   assert.match(create.style_guidelines, /Keep every number/);
   assert.match(calls.find((c) => c.path === '/files/upload/dt1').body, /half of 6/);
   assert.equal((await fetch(u('/api/translate?ws=000000000000000000000000'), { method: 'POST' })).status, 404);
+});
+
+test('a cut-off 105B reply is retried, not shown as a crash', async () => {
+  fakeFlags.truncateOnce = true;
+  const { result } = await run('/api/explain', Buffer.concat([page, Buffer.from('another photo')]));
+  assert.equal(result.subject, 'Maths');
+  assert.equal(fakeFlags.truncateOnce, false);
 });
 
 test('a bad key gives a plain error', async () => {

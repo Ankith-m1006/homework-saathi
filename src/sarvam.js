@@ -120,16 +120,21 @@ export async function visionClassify(buf, { filename = 'page.jpg', mime = 'image
 
 // ---------- Sarvam 105B ----------
 export async function chat({ messages, model = MODELS.chat, schema, maxTokens = 2500, reasoning = 'low', temperature = 0.2 }) {
-  const body = { model, messages, max_tokens: maxTokens, temperature, reasoning_effort: reasoning };
-  if (schema) body.response_format = { type: 'json_schema', json_schema: { name: schema.name, strict: true, schema: schema.schema } };
-  const r = await call('/v2/chat/completions', { json: body, timeout: 90000 });
-  const msg = r.choices?.[0]?.message || {};
-  let content = (msg.content || '').trim();
-  if (schema) {
-    content = content.replace(/^```(?:json)?\s*|\s*```$/g, '');
-    return { data: JSON.parse(content), usage: r.usage };
+  // Structured replies now and then come back empty or cut off; retry once with reasoning off, then fail clearly.
+  for (let attempt = 0; ; attempt++) {
+    const body = { model, messages, max_tokens: maxTokens, temperature, reasoning_effort: attempt ? 'none' : reasoning };
+    if (schema) body.response_format = { type: 'json_schema', json_schema: { name: schema.name, strict: true, schema: schema.schema } };
+    const r = await call('/v2/chat/completions', { json: body, timeout: 90000 });
+    const choice = r.choices?.[0] || {};
+    const content = (choice.message?.content || '').trim();
+    if (!schema) return { text: content, usage: r.usage };
+    try {
+      return { data: JSON.parse(content.replace(/^```(?:json)?\s*|\s*```$/g, '')), usage: r.usage };
+    } catch (e) {
+      console.log(`[chat] ${schema.name}: unreadable JSON (finish ${choice.finish_reason}, ${content.length} chars), attempt ${attempt + 1}`);
+      if (attempt >= 1) throw new SarvamError(`105B returned unreadable JSON for ${schema.name}`, 0, content.slice(0, 300));
+    }
   }
-  return { text: content, usage: r.usage };
 }
 
 // ---------- Bulbul v4 ----------

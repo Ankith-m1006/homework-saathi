@@ -34,6 +34,7 @@ const CHAT = {
 const PRISM = [['right', 0.97], ['right', 0.9], ['right', 0.96], ['wrong', 0.93], ['unreadable', 0.54]];
 
 export const calls = [];
+export const fakeFlags = { truncateOnce: false };
 const WAV = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(40)]);
 
 export function fakeSarvam() {
@@ -64,6 +65,7 @@ export function fakeSarvam() {
       if (p === '/v2/chat/completions') {
         const b = JSON.parse(body);
         const name = b.response_format?.json_schema?.name;
+        if (name === 'explanation' && fakeFlags.truncateOnce) { fakeFlags.truncateOnce = false; return json(200, { choices: [{ finish_reason: 'length', message: { role: 'assistant', content: '{"subject": "Ma' } }] }); }
         const content = name ? JSON.stringify(CHAT[name]) : 'ಸರಿ.';
         return json(200, { choices: [{ message: { role: 'assistant', content, reasoning_content: '...' } }], usage: { prompt_tokens: 900, completion_tokens: 300 } });
       }
