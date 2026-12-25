@@ -37,7 +37,7 @@ function dress(root = document) {
 }
 
 // ---------- views ----------
-const views = ['home', 'work', 'lesson', 'check', 'ask', 'practice', 'words'];
+const views = ['home', 'work', 'lesson', 'check', 'ask', 'practice', 'words', 'teach'];
 function show(v) { views.forEach((x) => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v !== 'lesson') stopAudio(); }
 document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { renderHome(); show('home'); }));
 
@@ -78,6 +78,7 @@ function renderHome() {
   $('try-answers').textContent = 'a sample answer sheet';
   renderKids();
   renderWeek();
+  renderTeachCard();
   renderRevision();
   $('streak').hidden = diary.length === 0;
   $('empty').hidden = diary.length > 0;
@@ -491,6 +492,7 @@ function weekFacts() {
     practice: store.get(pk(), []).filter((p) => Date.now() - p.at < WEEK).map((p) => ({ concept: p.concept, right: p.right, of: p.of })),
     words_met: words.length,
     words_right_in_quiz: words.filter((w) => (score[w.en.toLowerCase()] || 0) > 0).length,
+    teach_backs: store.get(tk(), []).filter((x) => Date.now() - x.at < WEEK).map((x) => ({ topic: x.topic, covered: x.covered, of: x.of })),
   };
 }
 let sumBusy = false;
@@ -550,7 +552,7 @@ holdToTalk($('w-mic'), $('w-st'), 'Hold to answer', async (blob) => {
   catch (e) { $('w-st').textContent = e.message; }
 });
 
-window.saathi = { openLesson, openCheck, openAsk, openPractice, openWords };
+window.saathi = { openLesson, openCheck, openAsk, openPractice, openWords, openTeach, showTeach };
 
 // ---------- feature 11: Amma explains in English (voice cloning, consent first) ----------
 let amma = { has: false };
@@ -592,6 +594,63 @@ $('amma-del').addEventListener('click', async () => {
   try { await fetch(`/api/voice?sid=${sid}`, { method: 'DELETE' }); store.set('ammaOn', false); $('amma-out').textContent = 'Your voice and consent record are deleted.'; refreshAmma(); }
   catch (e) { $('amma-out').textContent = e.message; }
 });
+
+// ---------- Teach it back: the parent explains the page; Prism checks the key points; one coaching tip ----------
+const tk = () => `teach:${currentChild().id}`;
+let teachLesson = null;
+function openTeach(lesson) {
+  teachLesson = lesson || currentLesson;
+  if (!teachLesson?.pageId) return;
+  $('tb-topic').textContent = `${teachLesson.subject} · ${teachLesson.topic_en}`;
+  $('tb-result').hidden = true; $('tb-st').textContent = ''; $('tb-text').value = '';
+  show('teach');
+}
+$('l-teach-btn').addEventListener('click', () => openTeach(currentLesson));
+const VCLS = { covered: ['ok', 'covered'], partly: ['maybe', 'partly'], missing: ['inf', 'missing'], wrong: ['no', 'wrongPoint'] };
+async function teach(payload) {
+  $('tb-st').textContent = 'Listening and checking…';
+  $('tb-result').hidden = true;
+  try {
+    const opts = payload.audio ? { headers: { 'content-type': payload.audio.type.split(';')[0] || 'audio/webm' }, body: payload.audio } : { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: payload.text }) };
+    const r = await fetch(`/api/teachback?lang=${encodeURIComponent(lang.value)}&ws=${teachLesson.pageId}&sid=${sid}`, { method: 'POST', ...opts });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    for (;;) {
+      await new Promise((ok) => setTimeout(ok, 600));
+      const s = await (await fetch('/api/job/' + j.id)).json();
+      if (s.stage === 'error') throw new Error(s.error);
+      if (s.stage === 'judging') $('tb-st').textContent = 'Checking the key points…';
+      if (s.stage === 'coaching') $('tb-st').textContent = 'Writing a tip for you…';
+      if (s.stage === 'done') { showTeach(s.result); break; }
+    }
+  } catch (e) { $('tb-st').textContent = e.message; }
+}
+function showTeach(x) {
+  const t = T();
+  if (x.tooShort) { $('tb-st').textContent = `${t.tooShort} · Say a little more, as if teaching your child.`; return; }
+  $('tb-st').textContent = '';
+  const pct = Math.round(x.value * 100);
+  $('tb-ring').style.background = `conic-gradient(var(--indigo-700) 0 ${pct}%,var(--grey-200) ${pct}% 100%)`;
+  $('tb-num').textContent = `${x.covered}/${x.of}`;
+  $('tb-line').textContent = t.teachScore(x.covered, x.of);
+  $('tb-heard').textContent = `You said: “${x.heard}”`;
+  $('tb-points').innerHTML = x.points.map((p) => { const [cls, key] = VCLS[p.verdict] || VCLS.missing; return `<div class="pt ${p.verdict}"><span><span class="kn">${esc(p.local)}</span><span class="sub">${esc(p.en)}</span></span><span class="badge ${cls}">${esc(t[key])}</span></div>`; }).join('');
+  $('tb-tip').innerHTML = `<span class="kn">${esc(x.tip || '')}</span>${x.audio ? '<button type="button">▶</button>' : ''}`;
+  $('tb-result').hidden = false;
+  const a = $('tb-audio');
+  if (x.audio) { a.src = `data:${x.audioType};base64,${x.audio}`; stopAudio(); a.play().catch(() => {}); $('tb-tip').querySelector('button')?.addEventListener('click', () => { a.currentTime = 0; a.play().catch(() => {}); }); }
+  const log = store.get(tk(), []); log.unshift({ at: Date.now(), topic: teachLesson.topic_en, covered: x.covered, partly: x.partly, of: x.of }); store.set(tk(), log.slice(0, 40));
+}
+$('tb-form').addEventListener('submit', (e) => { e.preventDefault(); const v = $('tb-text').value.trim(); if (v) teach({ text: v }); });
+holdToTalk($('tb-mic'), $('tb-mst'), 'Hold and explain', (blob) => teach({ audio: blob }));
+function renderTeachCard() {
+  const log = store.get(tk(), []);
+  $('teachcard').hidden = !log.length;
+  if (!log.length) return;
+  const last = log.slice(0, 5).reverse();
+  $('teach-bars').innerHTML = last.map((l) => `<i style="height:${Math.max(3, Math.round(((l.covered + (l.partly || 0) / 2) / Math.max(1, l.of)) * 22))}px" title="${esc(l.topic)}"></i>`).join('');
+  $('teach-t').textContent = `${T().teachScore(log[0].covered, log[0].of)} · ${log[0].topic}`;
+}
+$('teachcard').addEventListener('click', () => { const l = latestLesson(); if (l) openTeach(l); });
 
 // Start last, once every part of the app above is defined.
 dress();

@@ -47,6 +47,7 @@
       <div class="week" id="week" hidden></div>
       <button class="spot" type="button" id="spots" hidden></button>
       <button class="spot wb" type="button" id="wordbank" hidden></button>
+      <button class="spot teachcard" type="button" id="teachcard" hidden><b><span class="kn" data-i18n="yourTeaching">ನಿಮ್ಮ ಕಲಿಸುವಿಕೆ</span> · Your teaching</b><span class="bars" id="teach-bars"></span><span id="teach-t"></span></button>
       <button class="spot rev" type="button" id="revision" hidden><b><span class="kn" data-i18n="revision">ಪರೀಕ್ಷೆಗೆ ಮುನ್ನ</span> · Before the test</b><span id="rev-t"></span></button>
       <button class="spot sum" type="button" id="summary" hidden><b><span class="kn" data-i18n="summary">ಈ ವಾರದ ಸಾರಾಂಶ</span> · This week in 1 minute</b><span id="sum-t">Hear how the week went, in your language.</span></button>
       <audio id="sum-audio"></audio>
@@ -82,6 +83,21 @@
     <div class="ask" id="c-ask" hidden><span class="mini" id="c-ask-t"></span><span class="kn" id="c-ask-k"></span><span class="sub" id="c-ask-e"></span></div>
     <details class="raw"><summary>What Sarvam Vision read from the handwriting</summary><pre id="c-page"></pre><p class="sub" id="c-meta"></p></details>
     <p class="foot-note">Powered by Sarvam AI</p>
+  </section>
+
+  <!-- Teach it back -->
+  <section class="screen" id="v-teach" hidden>
+    <div class="bar"><span class="ttl"><button class="back" type="button" data-home aria-label="Back">‹</button>Teach</span><span class="chip" id="tb-topic"></span></div>
+    <div class="card teachintro"><span class="kn" data-i18n="teachIntro">ನಿಮ್ಮ ಮಗುವಿಗೆ ಕಲಿಸುವಂತೆ ಈ ಪುಟವನ್ನು ನಿಮ್ಮ ಮಾತಿನಲ್ಲೇ ವಿವರಿಸಿ.</span><span class="sub">Explain this page as if you are teaching your child, in your own words. Saathi checks the key points and gives you one tip.</span></div>
+    <div class="tbresult" id="tb-result" hidden>
+      <div class="score"><span class="ring" id="tb-ring" aria-hidden="true"><b id="tb-num"></b></span><div><div class="kn" id="tb-line"></div><p class="sub" id="tb-heard"></p></div></div>
+      <div class="points" id="tb-points"></div>
+      <div class="bubble ai tbtip" id="tb-tip"></div>
+      <audio id="tb-audio"></audio>
+    </div>
+    <p class="sub" id="tb-st"></p>
+    <form class="typebox" id="tb-form"><input id="tb-text" autocomplete="off" placeholder="Or type your explanation" aria-label="Type your explanation"><button class="btn btn-soft" type="submit">Check</button></form>
+    <div class="micwrap"><button class="mic2" type="button" id="tb-mic" aria-label="Hold and explain"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><span class="sub" id="tb-mst">Hold and explain</span></div>
   </section>
 
   <!-- Ask -->
@@ -149,6 +165,7 @@
       </div>
       <audio id="amma-audio"></audio>
     </div>
+    <button class="btn btn-teach" type="button" id="l-teach-btn" style="justify-content:center"><span class="kn" data-i18n="teach">ಈಗ ನೀವು ಕಲಿಸಿ</span> · Now you teach it</button>
     <button class="btn btn-dark" type="button" id="l-ask-btn" style="justify-content:center"><span class="kn" data-i18n="askPage">ಈ ಪುಟದ ಬಗ್ಗೆ ಕೇಳಿ</span> · Ask about this page</button>
     <details class="raw"><summary>What Sarvam Vision read on the page</summary><pre id="l-page"></pre><p class="sub" id="l-meta"></p></details>
     <p class="foot-note">Powered by Sarvam AI</p>

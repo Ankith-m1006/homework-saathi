@@ -33,15 +33,31 @@ const SRC = {
   words: ['My words', 'ನನ್ನ ಪದಗಳು'],
   right: ['Correct!', 'ಸರಿ!'],
 };
-const NUMS = { streak: { 3: 'n' }, ofRight: { 4: 'r', 7: 'n' } };
+// Second batch (26 Dec): "Teach it back". Translated as its own call, so earlier replies stay cached.
+const SRC2 = {
+  teach: ['Now you teach it', 'ಈಗ ನೀವು ಕಲಿಸಿ'],
+  teachIntro: ['Explain this page as if you are teaching your child, in your own words.', 'ನಿಮ್ಮ ಮಗುವಿಗೆ ಕಲಿಸುವಂತೆ ಈ ಪುಟವನ್ನು ನಿಮ್ಮ ಮಾತಿನಲ್ಲೇ ವಿವರಿಸಿ.'],
+  covered: ['Explained', 'ವಿವರಿಸಿದ್ದೀರಿ'],
+  partly: ['Partly', 'ಸ್ವಲ್ಪ ಮಾತ್ರ'],
+  missing: ['Not yet', 'ಇನ್ನೂ ಹೇಳಿಲ್ಲ'],
+  wrongPoint: ['Check again', 'ಮತ್ತೆ ನೋಡಿ'],
+  tryAgain: ['Try again', 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ'],
+  yourTeaching: ['Your teaching', 'ನಿಮ್ಮ ಕಲಿಸುವಿಕೆ'],
+  teachScore: ['You explained 3 of 4 points', 'ನೀವು ${n} ರಲ್ಲಿ ${c} ಅಂಶ ವಿವರಿಸಿದ್ದೀರಿ'],
+  tooShort: ['Say a little more, as if teaching your child.', 'ಇನ್ನೂ ಸ್ವಲ್ಪ ಹೇಳಿ, ಮಗುವಿಗೆ ಕಲಿಸುವಂತೆ.'],
+};
+const NUMS = { streak: { 3: 'n' }, ofRight: { 4: 'r', 7: 'n' }, teachScore: { 3: 'c', 4: 'n' } };
 
 // Not sent to Translate: a greeting is a custom, not a sentence ("Hello" comes back as "हैलो"), and the
 // ask hint is a code-mixed example in Latin letters, the way parents really type.
 const HELLO = { 'kn-IN': 'ನಮಸ್ಕಾರ', 'hi-IN': 'नमस्ते', 'ta-IN': 'வணக்கம்', 'te-IN': 'నమస్కారం', 'ml-IN': 'നമസ്കാരം', 'mr-IN': 'नमस्कार', 'bn-IN': 'নমস্কার', 'gu-IN': 'નમસ્તે', 'pa-IN': 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ', 'od-IN': 'ନମସ୍କାର' };
 const EXAMPLE = { 'kn-IN': 'ee fraction andre enu?', 'hi-IN': 'yeh fraction kya hai?', 'ta-IN': 'indha fraction na enna?', 'te-IN': 'ee fraction ante enti?', 'ml-IN': 'ee fraction enthaanu?', 'mr-IN': 'ha fraction mhanje kay?', 'bn-IN': 'ei fraction mane ki?', 'gu-IN': 'aa fraction etle shu?', 'pa-IN': 'eh fraction ki hai?', 'od-IN': 'ei fraction mane kana?' };
 
-const keys = Object.keys(SRC);
-const input = keys.map((k, i) => `${i + 1}. ${SRC[k][0]}`).join('\n');
+const BATCHES = [SRC, SRC2];
+const keys = BATCHES.flatMap((b) => Object.keys(b));
+const ALL = Object.assign({}, ...BATCHES);
+const inputOf = (b) => Object.keys(b).map((k, i) => `${i + 1}. ${b[k][0]}`).join('\n');
+const input = inputOf(SRC);
 const RAW = new URL('./i18n-sarvam.json', import.meta.url).pathname;
 const raw = existsSync(RAW) && !process.argv.includes('--fresh') ? JSON.parse(readFileSync(RAW, 'utf8')) : {};
 
@@ -50,8 +66,8 @@ const ascii = (s) => s.replace(/[\u0966-\u096F\u09E6-\u09EF\u0A66-\u0A6F\u0AE6-\
 // Lines come back numbered, after an optional preamble ("Translation:"); sometimes without numbers at all,
 // then they are taken in order only if the count matches exactly. A closing full stop or danda is dropped
 // from labels; the two real sentences keep theirs. Odia replies write the danda as ' |'.
-const KEEP_STOP = new Set(['unsure', 'right']);
-function parse(text, n) {
+const KEEP_STOP = new Set(['unsure', 'right', 'teachIntro', 'tooShort']);
+function parse(text, n, bkeys) {
   const all = ascii(text).replace(/ \|/g, '।').split('\n').map((l) => l.trim()).filter(Boolean);
   let out = [];
   for (const line of all) {
@@ -59,33 +75,34 @@ function parse(text, n) {
     if (m) out[Number(m[1]) - 1] = m[2];
   }
   if (!out.length && all.length === n) out = all;
-  return out.map((v, i) => (KEEP_STOP.has(Object.keys(SRC)[i]) ? v : v.replace(/\s*[.।|]$/, '')));
+  return out.map((v, i) => (KEEP_STOP.has(bkeys[i]) ? v : v.replace(/\s*[.।|]$/, '')));
 }
 
 let sent = 0;
-const table = { 'kn-IN': Object.fromEntries(keys.map((k) => [k, SRC[k][1]])) };
+const table = { 'kn-IN': Object.fromEntries(keys.map((k) => [k, ALL[k][1]])) };
 for (const lang of LANGS) {
-  if (raw[lang]) continue;
-  raw[lang] = await translate(input, lang, 'en-IN'); sent += input.length;
-  writeFileSync(RAW, JSON.stringify(raw, null, 2) + '\n'); // saved at once: a parse problem never costs a second call
-}
-for (const lang of LANGS) {
-  const lines = parse(raw[lang], keys.length);
-  const got = keys.filter((_, i) => lines[i]).length;
-  if (got !== keys.length || lines.length !== keys.length) throw new Error(`${lang}: parsed ${got} of ${keys.length} lines:\n${raw[lang]}`);
   table[lang] = {};
-  keys.forEach((k, i) => {
-    let v = lines[i];
-    for (const [num, arg] of Object.entries(NUMS[k] || {})) {
-      if (v.split(num).length !== 2) throw new Error(`${lang}.${k}: expected the number ${num} once in "${v}"`);
-      v = v.replace(num, '${' + arg + '}');
-    }
-    table[lang][k] = v;
-  });
+  for (const [bi, b] of BATCHES.entries()) {
+    const rk = bi ? `${lang}#${bi + 1}` : lang; // first batch keeps its old cache key
+    const bin = inputOf(b), bkeys = Object.keys(b);
+    if (!raw[rk]) { raw[rk] = await translate(bin, lang, 'en-IN'); sent += bin.length; writeFileSync(RAW, JSON.stringify(raw, null, 2) + '\n'); }
+    const lines = parse(raw[rk], bkeys.length, bkeys);
+    const got = bkeys.filter((_, i) => lines[i]).length;
+    if (got !== bkeys.length || lines.length !== bkeys.length) throw new Error(`${lang} batch ${bi + 1}: parsed ${got} of ${bkeys.length} lines:\n${raw[rk]}`);
+    bkeys.forEach((k, i) => {
+      let v = lines[i];
+      for (const [num, arg] of Object.entries(NUMS[k] || {})) {
+        if (v.split(num).length !== 2) throw new Error(`${lang}.${k}: expected the number ${num} once in "${v}"`);
+        v = v.replace(num, '${' + arg + '}');
+      }
+      table[lang][k] = v;
+    });
+  }
 }
 
 const q = (s) => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
-const val = (k, v) => (NUMS[k] ? `(${k === 'ofRight' ? 'r, n' : 'n'}) => \`${v.replace(/`/g, '\\`')}\`` : q(v));
+const ARGS = { streak: 'n', ofRight: 'r, n', teachScore: 'c, n' };
+const val = (k, v) => (NUMS[k] ? `(${ARGS[k]}) => \`${v.replace(/`/g, '\\`')}\`` : q(v));
 const body = Object.entries(table).map(([lang, t]) => {
   const rows = [`hello: ${q(HELLO[lang])}`, ...keys.map((k) => `${k}: ${val(k, t[k])}`), `askExample: ${q(`${t.eg}: “${EXAMPLE[lang]}”`)}`];
   return `  '${lang}': {\n${rows.map((r) => '    ' + r + ',').join('\n')}\n  },`;
@@ -101,4 +118,4 @@ export const strings = (lang) => I18N[lang] || I18N['kn-IN'];
 // <html lang>: BCP 47 uses "or" for Odia
 export const htmlLang = (lang) => (lang === 'od-IN' ? 'or' : String(lang).split('-')[0]);
 `);
-console.log(`public/i18n.js: ${keys.length + 2} strings x ${Object.keys(table).length} languages. Sent to Sarvam Translate this run: ${sent} characters (${input.length} per language).`);
+console.log(`public/i18n.js: ${keys.length + 2} strings x ${Object.keys(table).length} languages. Sent to Sarvam Translate this run: ${sent} characters.`);

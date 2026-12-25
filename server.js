@@ -10,6 +10,7 @@ import { explainPage, LANGS } from './src/explain.js';
 import { checkAnswers } from './src/check.js';
 import { translatePage } from './src/pagetr.js';
 import { askQuestion } from './src/ask.js';
+import { teachBack } from './src/teachback.js';
 import { weeklySummary } from './src/summary.js';
 import { consentFor, createVoice, voiceOf, deleteVoice, explainForChild } from './src/voiceclone.js';
 
@@ -103,6 +104,29 @@ const server = http.createServer(async (req, res) => {
       const src = /^[a-f0-9]{24}$/.test(ws) ? join(CACHE, `explain-${ws}.json`) : null;
       if (!src || !existsSync(src)) return send(res, 404, { error: 'Take the photo again first.' });
       return send(res, 202, { id: startTextJob(`translate-${ws}-${lang}`, () => translatePage(JSON.parse(readFileSync(src, 'utf8')).page || '', { lang })) });
+    }
+    // Teach it back: the parent explains the page in their own words (audio body or JSON {text}).
+    if (req.method === 'POST' && url.pathname === '/api/teachback') {
+      const ws = url.searchParams.get('ws') || '';
+      const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
+      const src = /^[a-f0-9]{24}$/.test(ws) ? join(CACHE, `explain-${ws}.json`) : null;
+      if (!src || !existsSync(src)) return send(res, 404, { error: 'Take a photo of the page first.' });
+      const ct = String(req.headers['content-type'] || '');
+      const raw = await body(req);
+      let audio = null, text = null;
+      if (/^audio\//.test(ct)) { if (raw.length < 800) return send(res, 400, { error: 'That was too short. Hold the button while you speak.' }); audio = raw; }
+      else { try { text = String(JSON.parse(raw.toString('utf8')).text || '').slice(0, 1500).trim(); } catch {} if (!text) return send(res, 400, { error: 'Say or type your explanation.' }); }
+      const lesson = JSON.parse(readFileSync(src, 'utf8'));
+      const pointsFile = join(CACHE, `points-${ws}-${lang}.json`);
+      const cachedPoints = existsSync(pointsFile) ? JSON.parse(readFileSync(pointsFile, 'utf8')) : null;
+      const id = randomUUID();
+      const job = { stage: 'listening', started: Date.now() };
+      jobs.set(id, job);
+      setTimeout(() => jobs.delete(id), 10 * 60 * 1000).unref();
+      teachBack({ audio, mime: ct.split(';')[0], text, lesson, lang, cachedPoints, onPoints: (p) => writeFileSync(pointsFile, JSON.stringify(p)), stage: (x) => { job.stage = x; } })
+        .then((result) => { Object.assign(job, { stage: 'done', result }); console.log('[teachback] done', result.timings, result.covered, '/', result.of); })
+        .catch((e) => { Object.assign(job, { stage: 'error', error: friendly(e) }); console.log('[teachback] error', e.status || '', e.message); });
+      return send(res, 202, { id });
     }
     // Feature 4: ask by voice (audio body) or by typing (JSON {text}) about a page explained earlier.
     if (req.method === 'POST' && url.pathname === '/api/ask') {

@@ -193,6 +193,24 @@ test('a cut-off 105B reply is retried, not shown as a crash', async () => {
   assert.equal(fakeFlags.truncateOnce, false);
 });
 
+test('teach it back: Saaras hears the parent, 105B key points (cached), Prism judges each, Bulbul coaches', async () => {
+  const go = async (opts) => { const r = await fetch(u(`/api/teachback?lang=kn-IN&ws=${pageId}&sid=test-sid-123`), { method: 'POST', ...opts }); assert.equal(r.status, 202); return poll((await r.json()).id); };
+  const s = await go({ headers: { 'content-type': 'audio/webm' }, body: Buffer.alloc(4000, 9) });
+  assert.equal(s.stage, 'done', s.error);
+  assert.deepEqual(s.result.points.map((p) => p.verdict), ['covered', 'covered', 'missing']);
+  assert.equal(s.result.covered, 2); assert.equal(s.result.of, 3);
+  assert.ok(s.result.tip && s.result.audio);
+  const prism = JSON.parse(calls.filter((c) => c.path === '/v2/systemone').at(-1).body);
+  assert.ok(prism.questions.t0 && prism.questions.x0 && prism.questions.c0 && prism.questions.untrue);
+  assert.ok(calls.some((c) => c.path === '/v2/chat/completions' && c.body.includes('key_points')));
+  // second try: key points come from the cache (no new key_points call)
+  const n = calls.filter((c) => c.body.includes('key_points')).length;
+  const s2 = await go({ headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'ಭಿನ್ನರಾಶಿ ಅಂದರೆ ಒಂದು ಪೂರ್ತಿ ವಸ್ತುವಿನ ಭಾಗ, ಮೇಲಿನ ಸಂಖ್ಯೆ numerator' }) });
+  assert.equal(s2.stage, 'done', s2.error);
+  assert.equal(calls.filter((c) => c.body.includes('key_points')).length, n);
+  assert.equal((await fetch(u('/api/teachback?ws=abc'), { method: 'POST', body: '{}' })).status, 404);
+});
+
 test('a check that finds no answers is not cached', async () => {
   const { readdirSync, readFileSync: rf } = await import('node:fs');
   const dir = new URL('../data/cache-e2e/', import.meta.url);

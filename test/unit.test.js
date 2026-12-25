@@ -222,3 +222,12 @@ test('interface strings: every data-i18n key in index.html exists; app.js has no
   const js = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.doesNotMatch(js, /[ಀ-೿]/);
 });
+
+import { verdictOf, score } from '../src/teachback.js';
+test('teach-back verdicts: missing, wrong, partly, covered', () => {
+  assert.equal(verdictOf(0.2, 0.1, 0.9), 'missing');
+  assert.equal(verdictOf(0.9, 0.9, 0.1), 'wrong'); // talked about it and said it wrong (swapped numerator/denominator)
+  assert.equal(verdictOf(0.9, 0.1, 0.3), 'partly'); // talked about it, nothing wrong, but incomplete
+  assert.equal(verdictOf(0.9, 0.1, 0.8), 'covered');
+  assert.deepEqual(score([{ verdict: 'covered' }, { verdict: 'partly' }, { verdict: 'missing' }, { verdict: 'covered' }]), { covered: 2, partly: 1, of: 4, value: 0.625 });
+});

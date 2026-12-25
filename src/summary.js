@@ -18,6 +18,7 @@ export function cleanFacts(f = {}) {
     practice: (f.practice || []).slice(0, 10).map((p) => ({ concept: str(p.concept), right: n(p.right, 10), of: n(p.of, 10) })),
     words_met: n(f.words_met, 200),
     words_right_in_quiz: n(f.words_right_in_quiz ?? f.words_known, 200),
+    teach_backs: (f.teach_backs || []).slice(0, 10).map((x) => ({ topic: str(x.topic), covered: n(x.covered, 10), of: n(x.of, 10) })),
   };
 }
 
@@ -48,7 +49,7 @@ export async function weeklySummary(rawFacts, { lang = 'kn-IN' } = {}) {
       messages: [
         { role: 'system', content: `Write a warm 1-minute spoken summary (about 120 words) for a parent, in simple spoken ${L}, about their child's homework week.
 Use ONLY the facts given. Do not add any number, topic or event that is not in the facts. Write every number in digits (4, not four).
-Speak TO the parent as "you". The child did the homework; the parent learned the school words ("you met 6 new words"). Order: days done, what went well, what to practise next week (from weak), the parent's own new school words. End with one line of encouragement for the parent. No lists, no headings, no symbols.` },
+Speak TO the parent as "you". The child did the homework; the parent learned the school words ("you met 6 new words") and practised teaching (teach_backs: how many key points the parent explained). Order: days done, what went well, what to practise next week (from weak), the parent's own new school words. End with one line of encouragement for the parent. No lists, no headings, no symbols.` },
         { role: 'user', content: JSON.stringify(f) },
       ],
     });

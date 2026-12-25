@@ -25,6 +25,7 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | Interface in your language | The app's own labels follow the language too (10 languages), translated once with Sarvam Translate by `eval/make-i18n.mjs`. |
 | Diary and week | Pages and checks saved by subject, with a day streak. |
 | Weak spots | Mistakes grouped by concept ("half of a number"). One tap gives 3 fresh practice questions, and the child's answers are checked. |
+| Now you teach it | The parent explains the page in their own words, as if teaching the child, by voice or typing. Saathi shows which key points they explained, partly explained, left out or got wrong, and speaks one coaching tip. Progress shows on the home screen. |
 | Word bank quiz | "What does *denominator* mean?" The parent answers in their own language, by voice or typing. |
 | This week in 1 minute | A spoken summary in their language, made only from the diary. |
 | Amma explains in English | With spoken consent, the child hears the page explained in English in the parent's own voice. Off by default, and the voice can be deleted any time. |
@@ -37,6 +38,8 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | Sort the photo (textbook, worksheet, answer sheet, other) | Sarvam Vision | `/doc-ai/v1/job/classify` |
 | Explain, pair answers with questions, write hints, make practice questions, write the weekly summary | Sarvam 105B | `sarvam-105b`, `/v2/chat/completions` with strict JSON schemas |
 | Talk with the parent about the page | Sarvam 105B Conversations | `sarvam-105b-conversations` |
+| "Now you teach it": key points of the page, coaching tip | Sarvam 105B | `sarvam-105b`, strict JSON schema (key points cached per page) |
+| "Now you teach it": did the parent cover each point, say anything incorrect, cover it completely? | Sarvam Prism | three `noul` questions per key point, one call |
 | Right, wrong or unsure for each answer, with a probability | Sarvam Prism | `sarvam-prism`, `/v2/systemone`, `choice` |
 | "Does this hint give the answer away?" and "Are these two answer keys the same?" | Sarvam Prism | `noul` questions |
 | Hear the parent (mixed Kannada and English) | Saaras v4 | `saaras:v4`, `mode=codemix`, the page's words as `keyterms` |
@@ -59,6 +62,15 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 - **No made-up numbers in the weekly summary.** Every number must come from the diary, or the text is rejected, retried, or replaced by a plain template.
 - **Voice only with consent.** The parent reads a consent sentence aloud, and Saaras must hear its key words before any voice is created. We keep our own consent record because the API has no consent field. "Delete my voice" removes both the voice and the record.
 - **The key stays on the server.** The browser never sees it.
+
+### "Now you teach it", live check (26 Dec, 3 typed Kannada explanations of the fractions page)
+- A complete explanation: 3 of 3 points explained.
+- The numerator explained, the denominator only hinted at: 2 explained, 1 "partly".
+- Numerator and denominator swapped: both marked "wrong", the unmentioned point "not yet", and "something untrue" flagged.
+
+Two earlier designs failed on these same 3 cases, which is why each point now gets three separate yes/no questions:
+- one 4-way choice marked the swapped explanation "covered";
+- one "correct and complete?" question called an incomplete point "wrong".
 
 ## Measured so far (25 Dec: small samples, full eval pending)
 
@@ -127,7 +139,7 @@ Node 20 or later. No dependencies.
 ```bash
 echo "SARVAM_API_KEY=your-key" > .env      # or ../.env.local
 npm start                                  # http://localhost:5180
-npm test                                   # 33 tests, no key needed
+npm test                                   # 43 tests, no key needed
 ```
 
 `npm test` runs the real app against `test/fake-sarvam.js`, a local stand-in that answers in the shapes shown in Sarvam's public docs. It needs no key and spends no credits.
