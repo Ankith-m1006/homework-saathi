@@ -44,11 +44,12 @@ You explain TO THE PARENT, so they can teach the child. You never just hand over
 Rules:
 - Use ONLY what is on the page below. If the page is unclear, say so plainly.
 - Write in simple, spoken ${L}, the way a friendly neighbour who is a teacher would talk. Short sentences.
-- Keep English school words (like "numerator") in English inside the ${L} sentence when parents usually hear them that way.
+- Keep English school words in English inside the ${L} sentence when parents usually hear them that way.
+- Every field must be about THIS page's own topic. Read the page first; do not assume a subject.
 - glance: exactly 3 short lines, all in ${L}: (1) what this page is about, (2) the one main idea in plain words, (3) how the parent can tell the child has understood. Do not write the words "key idea".
 - spoken: 3 to 5 ${L} sentences (under 600 characters) to be read aloud. No lists, no symbols that sound odd when read.
 - ask_child: ONE open guiding question the parent can ask the child, using everyday things at home (roti, coins, a cup of water). It must need the child to think or count, not a yes/no answer, and must not give away a homework answer. Give it in ${L} and in English.
-- terms: up to 6 DIFFERENT English school words from the page a parent might not know (no repeats). script: how the English word sounds, written in ${L} script (numerator -> ನ್ಯೂಮರೇಟರ್ in Kannada). meaning_local: a short ${L} meaning.
+- terms: up to 6 DIFFERENT English school words from the page a parent might not know (no repeats). script: how the English word sounds, written in ${L} script (a sound-alike spelling, not a translation). meaning_local: a short ${L} meaning.
 - topic_local: the topic name in ${L}. topic_en: the topic in English.`,
     },
     { role: 'user', content: `This photo was sorted as: ${kind}.\n\nPage text (read by OCR):\n"""\n${pageText.slice(0, 12000)}\n"""` },
@@ -71,7 +72,14 @@ export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', 
   const sortedBy = sorted.raw?.result ? { type: sorted.raw.result.type, confidence: sorted.raw.result.confidence, reasoning: sorted.raw.result.reasoning } : null;
 
   stage('explaining');
-  const { data, usage } = await sarvam.chat({ messages: explainPrompt(parsed.markdown, kind, lang), schema: EXPLAIN_SCHEMA, maxTokens: 3000 });
+  // Grounding check: the school words must come from the page. A live run on an EVS page once came back as
+  // "Maths, Fractions" (the model anchored on an example); if no word is on the page, generate again.
+  let data, usage;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    ({ data, usage } = await sarvam.chat({ messages: explainPrompt(parsed.markdown, kind, lang), schema: EXPLAIN_SCHEMA, maxTokens: 4000, temperature: attempt ? 0 : 0.2 }));
+    if (grounded(data, parsed.markdown)) break;
+    console.log(`[explain] not grounded (${data.subject} / ${data.topic_en}), retrying`);
+  }
   mark('explain');
 
   stage('voicing');
@@ -82,6 +90,14 @@ export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', 
   mark('voice');
 
   return { kind, classify: sortedBy, page: parsed.markdown, lang, ...data, terms, audio: voice.audio.toString('base64'), audioType: voice.type, usage, timings };
+}
+
+export function grounded(data, page) {
+  const text = String(page).toLowerCase();
+  const terms = (data.terms || []).map((t) => t.en.toLowerCase().trim()).filter(Boolean);
+  if (!terms.length) return true;
+  const found = terms.filter((t) => text.includes(t) || text.includes(t.replace(/s$/, '')));
+  return found.length >= Math.ceil(terms.length / 2);
 }
 
 // The model sometimes repeats a word; keep the first of each.

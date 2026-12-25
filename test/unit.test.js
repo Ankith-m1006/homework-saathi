@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzip } from '../src/sarvam.js';
-import { pickKind, explainPrompt, EXPLAIN_SCHEMA, dedupeTerms } from '../src/explain.js';
+import { pickKind, explainPrompt, EXPLAIN_SCHEMA, dedupeTerms, grounded } from '../src/explain.js';
 
 test('unzip reads stored and deflated entries', () => {
   const d = mkdtempSync(join(tmpdir(), 'hs-'));
@@ -145,4 +145,11 @@ test('a short solver reply is not read as "every key is wrong"', async () => {
   const bad = await verifyKeys([{ question: 'half of 8', expected: '5' }]);
   assert.equal(bad[0], false);
   sarvam.setChatForTests(null);
+});
+
+test('an explanation whose school words are not on the page is not grounded', () => {
+  const page = 'Noor : I will bring some saplings from my plant nursery. Identify the people who help in maintaining your locality.';
+  assert.equal(grounded({ terms: [{ en: 'numerator' }, { en: 'denominator' }, { en: 'fraction' }] }, page), false);
+  assert.equal(grounded({ terms: [{ en: 'saplings' }, { en: 'nursery' }, { en: 'locality' }] }, page), true);
+  assert.doesNotMatch(explainPrompt(page, 'textbook', 'kn-IN')[0].content, /numerator/);
 });

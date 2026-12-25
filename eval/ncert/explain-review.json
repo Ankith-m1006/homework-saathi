@@ -1,0 +1,252 @@
+[
+ {
+  "id": "demm101-p5",
+  "kind": "worksheet",
+  "subject": "Maths",
+  "topic_en": "3D Shapes",
+  "topic_local": "ಘನ ಆಕಾರಗಳು",
+  "glance": [
+   "ಈ ಪುಟವು ಘನ ಆಕಾರಗಳ ಬಗ್ಗೆ ಇದೆ.",
+   "ಒಂದು die ನ ಮುಖಗಳ ವಿರುದ್ಧ ಮುಖಗಳನ್ನು ಕಂಡುಹಿಡಿಯುವುದು ಮುಖ್ಯ.",
+   "ಮಗು die ನ ಮುಖಗಳನ್ನು ಸರಿಯಾಗಿ ಗುರುತಿಸಿದರೆ ಅರ್ಥಮಾಡಿಕೊಂಡಿದೆ."
+  ],
+  "spoken": "ಈ ಪುಟದಲ್ಲಿ ನಾವು die ಬಗ್ಗೆ ಕಲಿಯುತ್ತಿದ್ದೇವೆ. ಒಂದು die ನಲ್ಲಿ ಯಾವ ಮುಖ ಯಾವ ಮುಖದ ಎದುರು ಇರುತ್ತದೆ ಎಂದು ನೋಡಬೇಕು. ಆಮೇಲೆ shapes ಗೆ ಬಣ್ಣ ಹಾಕುವುದು ಮತ್ತು ಚಿಹ್ನೆ ಹಾಕುವುದು ಇದೆ. ನೀವು ಮಗುವಿಗೆ die ತೋರಿಸಿ ಮುಖಗಳನ್ನು ಎಣಿಸಲು ಹೇಳಿ.",
+  "ask_child": {
+   "local": "ಮಗುವಿಗೆ ಒಂದು roti ತಂದು, ಅದರ ಮೇಲೆ ನಾಲ್ಕು ಸಮಾನ ಭಾಗಗಳನ್ನು ಮಾಡಿ, ಒಂದು ಭಾಗವನ್ನು ತಿಂದು, ಉಳಿದವುಗಳಲ್ಲಿ ಯಾವ ಮುಖ ಯಾವ ಮುಖದ ಎದುರು ಇದೆ ಎಂದು ಕೇಳಿ.",
+   "en": "Ask the child to imagine a roti cut into four equal parts, eat one part, and then ask which part is opposite to which remaining part."
+  },
+  "terms": [
+   {
+    "en": "die",
+    "script": "ಡೈ",
+    "meaning_local": "ಆಟ ಆಡುವ ಕ್ಯೂಬ್"
+   },
+   {
+    "en": "rectangular face",
+    "script": "ರೆಕ್ಟಾ೦ಗುಲರ್ ಫೇಸ್",
+    "meaning_local": "ನಾಲ್ಕು ಮೂಲೆ ಇರುವ ಮುಖ"
+   },
+   {
+    "en": "triangular face",
+    "script": "ಟ್ರಯಾಂಗುಲರ್ ಫೇಸ್",
+    "meaning_local": "ಮೂರು ಮೂಲೆ ಇರುವ ಮುಖ"
+   },
+   {
+    "en": "curved face",
+    "script": "ಕರ್ವ್ಡ್ ಫೇಸ್",
+    "meaning_local": "ಬಾಗಿದ ಮುಖ"
+   },
+   {
+    "en": "common edges",
+    "script": "ಕಾಮನ್ ಎಡ್ಜಸ್",
+    "meaning_local": "ಒಂದೇ ಕಡೆ ಸೇರುವ ಅಂಚುಗಳು"
+   },
+   {
+    "en": "opposite faces",
+    "script": "ಆಪೋಸಿಟ್ ಫೇಸಸ್",
+    "meaning_local": "ಎದುರು ಮುಖಗಳು"
+   }
+  ],
+  "seconds": 12.4
+ },
+ {
+  "id": "demm104-p9",
+  "kind": "worksheet",
+  "subject": "Maths",
+  "topic_en": "Making 1000",
+  "topic_local": "ಸಾವಿರ ಮಾಡುವುದು",
+  "glance": [
+   "ಈ ಪುಟವು ಸಾವಿರವನ್ನು ಹೇಗೆ ಮಾಡುವುದು ಎಂದು ಕಲಿಸುತ್ತದೆ.",
+   "ನೂರಕ್ಕೆ ಎಷ್ಟು ಹೆಚ್ಚು ಬೇಕು ಎಂದು ಮಗು ಲೆಕ್ಕ ಹಾಕಬೇಕು.",
+   "ಮಗು ಸರಿಯಾಗಿ ಉತ್ತರ ಹೇಳಿದರೆ ಅರ್ಥವಾಗಿದೆ ಎಂದು ತಿಳಿಯಬಹುದು."
+  ],
+  "spoken": "ನೋಡಿ, ಈ worksheet ನಲ್ಲಿ ಸಾವಿರವನ್ನು ಹೇಗೆ ಮಾಡುವುದು ಅಂತ ಇದೆ. ೯೦೦ ಕ್ಕೆ ಇನ್ನೂ ಎಷ್ಟು ಬೇಕು ಅಂತ ಮಗು ಯೋಚಿಸಬೇಕು. ಬರೀ ಕಳೆಯುವುದಕ್ಕಿಂತ, ಕೂಡಿಸಿ ಸಾವಿರ ಮಾಡುವುದನ್ನು ಕಲಿಯಬೇಕು. ನೀವು ಮನೆಯಲ್ಲಿ roti ಗಳನ್ನು ಎಣಿಸುತ್ತಾ ಹೇಳಿ.",
+  "ask_child": {
+   "local": "ನಮ್ಮ ಮನೆಯಲ್ಲಿ ೮೦ roti ಗಳಿದ್ದರೆ, ಇನ್ನೂ ಎಷ್ಟು ಬೇಕು ೧೦೦ ಆಗಲು?",
+   "en": "If we have 80 rotis at home, how many more are needed to make 100?"
+  },
+  "terms": [
+   {
+    "en": "addition",
+    "script": "ಅಡಿಷನ್",
+    "meaning_local": "ಕೂಡಿಸುವುದು"
+   },
+   {
+    "en": "subtraction",
+    "script": "ಸಬ್‌ಟ್ರಾಕ್ಷನ್",
+    "meaning_local": "ಕಳೆಯುವುದು"
+   },
+   {
+    "en": "facts",
+    "script": "ಫ್ಯಾಕ್ಟ್ಸ್",
+    "meaning_local": "ಸತ್ಯಗಳು ಅಥವಾ ಲೆಕ್ಕಗಳು"
+   },
+   {
+    "en": "complete",
+    "script": "ಕಂಪ್ಲೀಟ್",
+    "meaning_local": "ಮುಗಿಸುವುದು"
+   },
+   {
+    "en": "mark",
+    "script": "ಮಾರ್ಕ್",
+    "meaning_local": "ಗುರುತು ಹಾಕುವುದು"
+   },
+   {
+    "en": "worksheet",
+    "script": "ವರ್ಕ್‌ಶೀಟ್",
+    "meaning_local": "ಪಾಠದ ಹಾಳೆ"
+   }
+  ],
+  "seconds": 16.4
+ },
+ {
+  "id": "deev101-p7",
+  "kind": "textbook",
+  "subject": "Social",
+  "topic_en": "Living Together",
+  "topic_local": "ಒಟ್ಟಾಗಿ ವಾಸಿಸುವುದು",
+  "glance": [
+   "ಈ ಪುಟವು ಒಂದು ಕಥೆಯ ಬಗ್ಗೆ ಇದೆ.",
+   "ಒಟ್ಟಾಗಿ ಕೆಲಸ ಮಾಡಿದರೆ ಕೆಲಸ ಸುಲಭವಾಗುತ್ತದೆ.",
+   "ಮಗು ಸರಿಯಾಗಿ ಹೇಳಿದರೆ ಗೊತ್ತಾಗುತ್ತದೆ."
+  ],
+  "spoken": "ನಮಸ್ಕಾರ ಅಕ್ಕಾ, ಈ ಪುಟದಲ್ಲಿ ಒಂದು ಕಥೆ ಇದೆ. ನೋರ್ ಮತ್ತು ಬಾಬಿತಾ ಪಾರ್ಕ್ ನಲ್ಲಿ ಗಿಡ ನೆಡುತ್ತಾರೆ. ಎಲ್ಲರೂ ಸೇರಿ ಕೆಲಸ ಮಾಡಿದರೆ ಕೆಲಸ ಬೇಗ ಆಗುತ್ತದೆ. ನಿಮ್ಮ ಮಗುವಿಗೆ ಇದನ್ನು ಹೇಳಿ. ಅವರು ಕೇಳಿದ್ದನ್ನು ಹೇಳಲಿ.",
+  "ask_child": {
+   "local": "ಮನೆಯಲ್ಲಿರುವ ರೊಟ್ಟಿ ತುಂಡುಗಳನ್ನು ಎಣಿಸಿ, ಒಟ್ಟು ಎಷ್ಟು ರೊಟ್ಟಿ ತುಂಡುಗಳಿವೆ ಎಂದು ಮಗುವಿಗೆ ಕೇಳಿ.",
+   "en": "Count the pieces of roti at home and ask the child how many pieces there are in total."
+  },
+  "terms": [
+   {
+    "en": "saplings",
+    "script": "ಸ್ಯಾಪ್ಲಿಂಗ್ಸ್",
+    "meaning_local": "ಸಣ್ಣ ಗಿಡಗಳು"
+   },
+   {
+    "en": "boundary",
+    "script": "ಬೌಂಡರಿ",
+    "meaning_local": "ಅಂಚು ಅಥವಾ ಗಡಿ"
+   },
+   {
+    "en": "contribute",
+    "script": "ಕಾಂಟ್ರಿಬ್ಯೂಟ್",
+    "meaning_local": "ಸಹಾಯ ಮಾಡುವುದು"
+   },
+   {
+    "en": "occupations",
+    "script": "ಆಕ್ಯುಪೇಷನ್ಸ್",
+    "meaning_local": "ಕೆಲಸ ಅಥವಾ ವೃತ್ತಿ"
+   },
+   {
+    "en": "locality",
+    "script": "ಲೋಕಾಲಿಟಿ",
+    "meaning_local": "ನಮ್ಮ ಸುತ್ತಮುತ್ತಲಿನ ಜಾಗ"
+   },
+   {
+    "en": "maintain",
+    "script": "ಮೇಂಟೇನ್",
+    "meaning_local": "ನೋಡಿಕೊಳ್ಳುವುದು"
+   }
+  ],
+  "seconds": 11.2
+ },
+ {
+  "id": "deev103-p5",
+  "kind": "textbook",
+  "subject": "EVS",
+  "topic_en": "Safety Rules in Nature",
+  "topic_local": "ಪ್ರಕೃತಿಯಲ್ಲಿ ಸುರಕ್ಷತಾ ನಿಯಮಗಳು",
+  "glance": [
+   "ಈ ಪುಟವು ಪ್ರಕೃತಿಯಲ್ಲಿ ಸುರಕ್ಷತಾ ನಿಯಮಗಳ ಬಗ್ಗೆ ಇದೆ.",
+   "ಮರಗಳನ್ನು ಮತ್ತು ಪ್ರಾಣಿಗಳನ್ನು ಕಾಪಾಡುವುದು ಇದರ ಮುಖ್ಯ ಉದ್ದೇಶ.",
+   "ಮಗು ನಿಯಮಗಳನ್ನು ನೆನಪಿಟ್ಟುಕೊಂಡರೆ ಮತ್ತು ಹೇಳಿದರೆ ಅರ್ಥವಾಗಿದೆ."
+  ],
+  "spoken": "ಈ ಪುಟದಲ್ಲಿ ಪ್ರಕೃತಿಯಲ್ಲಿ ನಾವು ಹೇಗೆ ನಡೆದುಕೊಳ್ಳಬೇಕು ಅಂತ safety rules ಕೊಟ್ಟಿದ್ದಾರೆ. Zoo ಅಥವಾ forest ಗೆ ಹೋದಾಗ ಪ್ರಾಣಿಗಳಿಗೆ food ಕೊಡಬಾರದು, trees ಗೆ damage ಮಾಡಬಾರದು ಅಂತ ಹೇಳಿದ್ದಾರೆ. ಮಗು ಈ rules ಬಗ್ಗೆ ಯೋಚನೆ ಮಾಡಿ list ಮಾಡಲಿ. ನೀವು ಮಗುವಿಗೆ zoo ಅಥವಾ forest ಗೆ ಹೋಗುವಾಗ ಏನು ಮಾಡಬೇಕು ಅಂತ ಕೇಳಿ.",
+  "ask_child": {
+   "local": "ಮಗು, ನಾವು ಮನೆಯಲ್ಲಿ ರೊಟ್ಟಿ ಮಾಡುವಾಗ ಅಥವಾ ನೀರು ಕುಡಿಯುವಾಗ, ಯಾವುದಾದರೂ ವಸ್ತುವನ್ನು ಹಾಳುಮಾಡಬಾರದು ಅಂತ ಹೇಗೆ ಹೇಳಿಕೊಡ್ತೀಯಾ? ನಿನ್ನ ಹತ್ತಿರ ಮೂರು ನಾಣ್ಯಗಳು ಇದ್ದರೆ, ಅದರಲ್ಲಿ ಒಂದನ್ನು ಮಾತ್ರ ಬಳಸಿ, ಉಳಿದ ಎರಡನ್ನು ಹೇಗೆ ಕಾಪಾಡುತ್ತೀಯಾ?",
+   "en": "Child, if you have three coins and you can only use one to buy a roti, how would you keep the other two safe?"
+  },
+  "terms": [
+   {
+    "en": "polythene",
+    "script": "ಪಾಲಿಥೀನ್",
+    "meaning_local": "ಪ್ಲಾಸ್ಟಿಕ್ ಚೀಲ"
+   },
+   {
+    "en": "public utilities",
+    "script": "ಪಬ್ಲಿಕ್ ಯುಟಿಲಿಟೀಸ್",
+    "meaning_local": "ಜನರ ಬಳಕೆಗೆ ಇರುವ ವಸ್ತುಗಳು"
+   },
+   {
+    "en": "firearms",
+    "script": "ಫೈರ್ ಆರ್ಮ್ಸ್",
+    "meaning_local": "ಬಂದೂಕು ಅಥವಾ ಆಯುಧಗಳು"
+   },
+   {
+    "en": "nature trail",
+    "script": "ನೇಚರ್ ಟ್ರೈಲ್",
+    "meaning_local": "ಹೊರಗೆ ಪ್ರಕೃತಿಯಲ್ಲಿ ನಡೆಯುವ ಪಾಠ"
+   },
+   {
+    "en": "tease",
+    "script": "ಟೀಸ್",
+    "meaning_local": "ಪ್ರಾಣಿಗಳನ್ನು ಕಾಡುವುದು ಅಥವಾ ರೇಗಿಸುವುದು"
+   },
+   {
+    "en": "DOs and DON'Ts",
+    "script": "ಡೋಸ್ ಅಂಡ್ ಡೋಂಟ್ಸ್",
+    "meaning_local": "ಮಾಡಬೇಕಾದದ್ದು ಮತ್ತು ಮಾಡಬಾರದದ್ದು"
+   }
+  ],
+  "seconds": 12.9
+ },
+ {
+  "id": "deap101-p9",
+  "kind": "textbook",
+  "subject": "EVS",
+  "topic_en": "Modes of Transport",
+  "topic_local": "ಸಾರಿಗೆ ವಿಧಾನಗಳು",
+  "glance": [
+   "ಈ ಪುಟವು ಶಾಲೆಯ ದಾರಿಯ ಕಷ್ಟಗಳ ಬಗ್ಗೆ ಇದೆ.",
+   "ಪರ್ವತದಲ್ಲಿ ನಡೆಯುವುದು ಸುಲಭ, ಆದರೆ ಸಮತಲದಲ್ಲಿ ಕಷ್ಟ.",
+   "ಮಗು ಇದನ್ನು ವಿವರಿಸಿದರೆ ಅರ್ಥ ಮಾಡಿಕೊಂಡಿದೆ."
+  ],
+  "spoken": "ಈ ಪಾಠದಲ್ಲಿ ಶಾಲೆಯ ದಾರಿಗೆ ಬರುವ ಕಷ್ಟಗಳ ಬಗ್ಗೆ ಹೇಳಿದ್ದಾರೆ. ಮಕ್ಕಳು ಪರ್ವತದ ದಾರಿಯಲ್ಲಿ ಸುಲಭವಾಗಿ ಓಡುತ್ತಾರೆ. ಆದರೆ ಸಮತಲದಲ್ಲಿ ನಡೆಯುವುದು ಕಷ್ಟ. ನಿಮ್ಮ ಮಗುವಿಗೆ ಈ ದಾರಿಯ ಕಷ್ಟಗಳನ್ನು ಹೇಳಲು ಹೇಳಿ. ಅವರು ಸುಲಭವಾಗಿ ಅರ್ಥಮಾಡಿಕೊಳ್ಳುತ್ತಾರೆ.",
+  "ask_child": {
+   "local": "ಮನೆಯ ಹತ್ತಿರ ಇರುವ ರೊಟ್ಟಿ ಅಥವಾ ನಾಣ್ಯಗಳನ್ನು ಎಣಿಸಿ, ಮಗು ಎಷ್ಟು ರೊಟ್ಟಿ ಅಥವಾ ನಾಣ್ಯಗಳನ್ನು ಜೋಡಿಸಬಹುದು ಎಂದು ಕೇಳಿ. ಇದರಿಂದ ಮಗು ಯೋಚನೆ ಮಾಡುತ್ತದೆ.",
+   "en": "Ask the child to count how many rotis or coins are there near the house and arrange them. This will make the child think."
+  },
+  "terms": [
+   {
+    "en": "uneven",
+    "script": "ಅನ್ಯೂನ್",
+    "meaning_local": "ಸಮತಲವಾಗಿ ಇಲ್ಲದ, ಏರುಪೇರು"
+   },
+   {
+    "en": "modes",
+    "script": "ಮೋಡ್ಸ್",
+    "meaning_local": "ಹೋಗುವ ರೀತಿ, ಪ್ರಯಾಣದ ವಿಧಾನ"
+   },
+   {
+    "en": "environment friendly",
+    "script": "ಎನ್ವಿರಾನ್ಮೆಂಟ್ ಫ್ರೆಂಡ್ಲಿ",
+    "meaning_local": "ಪರಿಸರಕ್ಕೆ ಒಳ್ಳೆಯದಾದ"
+   },
+   {
+    "en": "dangers",
+    "script": "ಡೇಂಜರ್ಸ್",
+    "meaning_local": "ಅಪಾಯಗಳು"
+   },
+   {
+    "en": "safety",
+    "script": "ಸೇಫ್ಟಿ",
+    "meaning_local": "ಸುರಕ್ಷತೆ"
+   },
+   {
+    "en": "dense",
+    "script": "ಡೆನ್ಸ್",
+    "meaning_local": "ದಟ್ಟವಾದ"
+   }
+  ],
+  "seconds": 10.2
+ }
+]
