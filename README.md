@@ -86,9 +86,9 @@ The set has 8 printed worksheets (Maths, EVS, English) and 8 answer sheets with 
 | Right answers sent to the parent as "unsure" | 3 of 30: two handwritten 7s read as "?", one "400" vs "hundreds" key mismatch |
 | Crossed-out answers sent to the parent | 1 of 2. Vision read through the other strike-through and judged "55" as written. |
 | Wrong answers that got a guiding hint | 8 of 8 |
-| Time per sheet | median 5.5 s (3.1–18.6 s) |
+| Time per sheet | median 4.9 s (2.9–9.8 s) |
 
-This took three runs. Each run found something we then fixed:
+This took four runs (the numbers above are from run 4). Each run found something we then fixed:
 - thousands commas in answer keys;
 - open questions like "name one source of water";
 - solver replies with missing rows.
