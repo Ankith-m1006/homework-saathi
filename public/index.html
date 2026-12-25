@@ -132,6 +132,20 @@
     <div class="terms" id="l-terms"></div>
     <div class="ask"><span class="mini">Ask your child</span><span class="kn" id="l-ask"></span><span class="sub" id="l-ask-en"></span></div>
     <div class="card trpage" id="l-tr"><div class="toggle"><div><span class="mini">Whole page in your language</span><div class="sub" id="l-tr-st">Translating the page…</div></div><span class="badge inf">Sarvam Translate</span></div><div class="md kn" id="l-tr-body"></div></div>
+    <div class="card amma" id="amma">
+      <div class="toggle"><div><div style="font-weight:600;font-size:14px">Amma explains in English</div><div class="sub">Your child hears this page explained in English, in your own voice. Only with your consent.</div></div><button class="sw2" type="button" id="amma-sw" role="switch" aria-checked="false" aria-label="Amma explains in English"></button></div>
+      <div id="amma-setup" hidden>
+        <p class="sub">Hold the button and read this sentence aloud, slowly (about 10 seconds):</p>
+        <p class="kn consent" id="amma-consent"></p>
+        <div class="micwrap" style="padding-top:6px"><button class="mic2 small" type="button" id="amma-mic" aria-label="Hold and read"><span class="ring2" aria-hidden="true"></span><span class="face" aria-hidden="true"><img src="assets/motif-block-02.png" alt=""><span class="glyph"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span></span></button><span class="sub" id="amma-st">Hold and read</span></div>
+      </div>
+      <div id="amma-ready" hidden>
+        <button class="btn btn-dark" type="button" id="amma-play" style="justify-content:center;width:100%">Play for my child · English, my voice</button>
+        <p class="sub" id="amma-out"></p>
+        <p class="sub"><span id="amma-when"></span> · <button type="button" class="linkbtn" id="amma-del">Delete my voice</button></p>
+      </div>
+      <audio id="amma-audio"></audio>
+    </div>
     <button class="btn btn-dark" type="button" id="l-ask-btn" style="justify-content:center"><span class="kn">ಈ ಪುಟದ ಬಗ್ಗೆ ಕೇಳಿ</span> · Ask about this page</button>
     <details class="raw"><summary>What Sarvam Vision read on the page</summary><pre id="l-page"></pre><p class="sub" id="l-meta"></p></details>
     <p class="foot-note">Powered by Sarvam AI</p>

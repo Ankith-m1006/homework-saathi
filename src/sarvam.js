@@ -239,3 +239,9 @@ export async function listen(audio, { mime = 'audio/webm', language = 'unknown',
   if (terms.length) f.append('keyterms', JSON.stringify(terms));
   return call('/speech-to-text', { form: f, timeout: 60000 });
 }
+
+// For endpoints without a helper (voice cloning): multipart form or no body.
+export async function raw(path, form, method = 'POST') {
+  if (method === 'DELETE') { const r = await fetch(BASE + path, { method, headers: { 'api-subscription-key': key() }, signal: AbortSignal.timeout(30000) }); if (!r.ok && r.status !== 204) throw new SarvamError(`Sarvam ${path} ${r.status}: ${(await r.text()).slice(0, 200)}`, r.status); return {}; }
+  return call(path, { form, timeout: 90000 });
+}

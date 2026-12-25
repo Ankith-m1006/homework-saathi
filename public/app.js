@@ -148,6 +148,7 @@ function openLesson(r) {
   if (r.audio) audio.src = `data:${r.audioType || 'audio/mpeg'};base64,` + r.audio;
   show('lesson');
   loadTranslation(r);
+  refreshAmma();
 }
 
 let trToken = 0;
@@ -461,6 +462,47 @@ holdToTalk($('w-mic'), $('w-st'), 'Hold to answer', async (blob) => {
 });
 
 window.saathi = { openLesson, openCheck, openAsk, openPractice, openWords };
+
+// ---------- feature 11: Amma explains in English (voice cloning, consent first) ----------
+let amma = { has: false };
+async function refreshAmma() {
+  try { amma = await (await fetch(`/api/voice?sid=${sid}`)).json(); } catch { amma = { has: false }; }
+  const on = store.get('ammaOn', false) || amma.has;
+  $('amma-sw').setAttribute('aria-checked', String(on));
+  $('amma-setup').hidden = !on || amma.has;
+  $('amma-ready').hidden = !amma.has;
+  if (amma.has) $('amma-when').textContent = `Voice saved with your consent on ${new Date(amma.consentAt).toLocaleDateString('en', { day: 'numeric', month: 'short' })}`;
+  if (on && !amma.has) { const j = await (await fetch(`/api/voice/consent?lang=${encodeURIComponent(lang.value)}`)).json(); $('amma-consent').textContent = j.text; }
+}
+$('amma-sw').addEventListener('click', async () => {
+  const on = $('amma-sw').getAttribute('aria-checked') !== 'true';
+  if (!on && amma.has) { $('amma-out').textContent = 'To turn this off, delete your voice below.'; return; }
+  store.set('ammaOn', on); refreshAmma();
+});
+holdToTalk($('amma-mic'), $('amma-st'), 'Hold and read', async (blob) => {
+  $('amma-st').textContent = 'Checking your consent and saving your voice…';
+  try {
+    const r = await fetch(`/api/voice?sid=${sid}&lang=${encodeURIComponent(lang.value)}`, { method: 'POST', headers: { 'content-type': blob.type.split(';')[0] || 'audio/webm' }, body: blob });
+    const j = await r.json();
+    if (!r.ok) { $('amma-st').textContent = j.error; return; }
+    $('amma-st').textContent = 'Saved.'; refreshAmma();
+  } catch (e) { $('amma-st').textContent = e.message; }
+});
+$('amma-play').addEventListener('click', async () => {
+  if (!currentLesson?.pageId) return;
+  $('amma-out').textContent = 'Making it in your voice…';
+  try {
+    const r = await fetch(`/api/voice/explain?sid=${sid}&ws=${currentLesson.pageId}`, { method: 'POST' });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    stopAudio(); const a = $('amma-audio'); a.src = `data:${j.audioType};base64,${j.audio}`; a.play().catch(() => {});
+    $('amma-out').textContent = `“${j.text}”${j.watermark?.verdict === 'watermarked' ? ' · marked as AI-made (Sarvam watermark)' : ''}`;
+  } catch (e) { $('amma-out').textContent = e.message; }
+});
+$('amma-del').addEventListener('click', async () => {
+  $('amma-out').textContent = 'Deleting…';
+  try { await fetch(`/api/voice?sid=${sid}`, { method: 'DELETE' }); store.set('ammaOn', false); $('amma-out').textContent = 'Your voice and consent record are deleted.'; refreshAmma(); }
+  catch (e) { $('amma-out').textContent = e.message; }
+});
 
 // Start last, once every part of the app above is defined.
 dress();

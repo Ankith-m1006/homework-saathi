@@ -10,6 +10,7 @@ import { checkAnswers } from './src/check.js';
 import { translatePage } from './src/pagetr.js';
 import { askQuestion } from './src/ask.js';
 import { weeklySummary } from './src/summary.js';
+import { consentFor, createVoice, voiceOf, deleteVoice, explainForChild } from './src/voiceclone.js';
 
 loadEnv();
 const PORT = Number(process.env.PORT || 5180);
@@ -144,6 +145,33 @@ const server = http.createServer(async (req, res) => {
       const keyterms = String(url.searchParams.get('k') || '').split(',').filter(Boolean).slice(0, 20);
       try { const r = await listen(raw, { mime: ct.split(';')[0], keyterms }); return send(res, 200, { text: r.transcript || '', lang: r.language_code }); }
       catch (e) { return send(res, 502, { error: friendly(e) }); }
+    }
+    // Feature 11: the parent's own voice, only with spoken consent. Owner = the browser's private session id.
+    if (url.pathname.startsWith('/api/voice')) {
+      const sid = /^[\w-]{8,64}$/.test(url.searchParams.get('sid') || '') ? url.searchParams.get('sid') : null;
+      const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
+      try {
+        if (req.method === 'GET' && url.pathname === '/api/voice/consent') return send(res, 200, { text: consentFor(lang).text });
+        if (!sid) return send(res, 400, { error: 'Missing session.' });
+        if (req.method === 'GET' && url.pathname === '/api/voice') { const r = voiceOf(sid); return send(res, 200, { has: Boolean(r), consentAt: r?.consentAt || null }); }
+        if (req.method === 'DELETE' && url.pathname === '/api/voice') return send(res, 200, await deleteVoice(sid));
+        if (req.method === 'POST' && url.pathname === '/api/voice') {
+          const ct = String(req.headers['content-type'] || '');
+          if (!/^audio\//.test(ct)) return send(res, 415, { error: 'Send audio.' });
+          const raw = await body(req);
+          if (raw.length < 4000) return send(res, 400, { error: 'Please read the whole sentence.' });
+          const r = await createVoice(raw, { mime: ct.split(';')[0], lang, owner: sid });
+          return send(res, r.ok ? 201 : 422, r.ok ? { ok: true, heard: r.heard } : { ok: false, heard: r.heard, error: 'I did not hear the consent sentence. Please read it once more, clearly.' });
+        }
+        if (req.method === 'POST' && url.pathname === '/api/voice/explain') {
+          const ws = url.searchParams.get('ws') || '';
+          const src = /^[a-f0-9]{24}$/.test(ws) ? join(CACHE, `explain-${ws}.json`) : null;
+          if (!src || !existsSync(src)) return send(res, 404, { error: 'Take a photo of the page first.' });
+          const r = await explainForChild(JSON.parse(readFileSync(src, 'utf8')), sid);
+          return send(res, r.ok ? 200 : 409, r.ok ? r : { error: 'Record your voice first.' });
+        }
+      } catch (e) { console.log('[voice]', e.status || '', e.message); return send(res, 502, { error: friendly(e) }); }
+      return send(res, 404, { error: 'Not found' });
     }
     // Feature 5: hear a school word and its meaning. Short text only; cached by text + language.
     if (req.method === 'POST' && url.pathname === '/api/say') {

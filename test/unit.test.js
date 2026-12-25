@@ -122,3 +122,10 @@ test('weekly summary may only use numbers from the diary', () => {
   assert.match(template(f), /4 days/);
   assert.match(template(f), /3 of 5/);
 });
+
+import { consentHeard } from '../src/voiceclone.js';
+test('consent must be heard before a voice is made', () => {
+  assert.equal(consentHeard('ನಾನು ನನ್ನ ಮಗುವಿನ ಹೋಮ್ ವರ್ಕ್ಗೆ ಸಹಾಯ ಮಾಡಲು ನನ್ನ ಧ್ವನಿಯನ್ನು ಬಳಸಲು ಒಪ್ಪುತ್ತೇನೆ. ನಾನು ಬೇಕಾದಾಗ ಇದನ್ನು ಅಳಿಸಬಹುದು', 'kn-IN'), true);
+  assert.equal(consentHeard('ನಮಸ್ಕಾರ, ಇವತ್ತು ಹವಾಮಾನ ಚೆನ್ನಾಗಿದೆ.', 'kn-IN'), false);
+  assert.equal(consentHeard('I agree to let this app use my voice. I can delete it.', 'en-IN'), true);
+});

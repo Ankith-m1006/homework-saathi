@@ -35,7 +35,7 @@ const CHAT = {
 const PRISM = [['right', 0.97], ['right', 0.9], ['right', 0.96], ['wrong', 0.93], ['unreadable', 0.54]];
 
 export const calls = [];
-export const fakeFlags = { truncateOnce: false };
+export const fakeFlags = { truncateOnce: false, consent: false };
 const WAV = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(40)]);
 
 export function fakeSarvam() {
@@ -95,6 +95,11 @@ export function fakeSarvam() {
       if (p === '/translate/document/jobs/dt1/export') return json(202, { export_id: 'e1', job_id: 'dt1', target_language_code: url.searchParams.get('lang'), format: 'md', export_state: 'Pending', created_at: 'x' });
       if (p === '/translate/document/jobs/dt1/export/status') return json(200, { export_id: 'e1', job_id: 'dt1', target_language_code: 'kn-IN', format: 'md', export_state: 'Completed', download_url: `http://${req.headers.host}/files/dt1.md`, created_at: 'x' });
       if (p === '/files/dt1.md') { res.writeHead(200, { 'content-type': 'text/markdown' }); return res.end('## ಅಧ್ಯಾಯ 4: ಭಿನ್ನರಾಶಿಗಳು (Fractions)\n\n4. 6 ರ ಅರ್ಧ (half) ಎಷ್ಟು? ____\n'); }
+      if (p === '/voices/create') return json(201, { status: 'success', data: { voice_id: 'svc-test-1', name: 'x' } });
+      if (p === '/voices/clone') return json(200, { audio_b64: Buffer.from('ID3fakeclip').toString('base64'), request_id: 'c1', audio_duration: 9.1 });
+      if (p === '/voices/watermark/detect') return json(200, { status: 'success', data: { verdict: 'watermarked', analysed_seconds: 9.1 } });
+      if (p.startsWith('/voices/delete/')) { res.writeHead(204); return res.end(); }
+      if (p === '/speech-to-text' && /name="mode"\r\n\r\ntranscribe/.test(body)) return json(200, { request_id: 's2', transcript: fakeFlags.consent ? 'ನಾನು ನನ್ನ ಮಗುವಿನ ಹೋಮ್‌ವರ್ಕ್‌ಗೆ ಸಹಾಯ ಮಾಡಲು ನನ್ನ ಧ್ವನಿಯನ್ನು ಬಳಸಲು ಒಪ್ಪುತ್ತೇನೆ. ನಾನು ಬೇಕಾದಾಗ ಇದನ್ನು ಅಳಿಸಬಹುದು.' : 'ನಮಸ್ಕಾರ', language_code: 'kn-IN' });
       if (p === '/speech-to-text') return json(200, { request_id: 's1', transcript: 'ee fraction andre enu? kelage 4 yaake ide?', language_code: 'kn-IN', language_probability: 0.91 });
       json(404, { error: { message: `fake has no ${p}` } });
     });

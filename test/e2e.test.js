@@ -161,6 +161,31 @@ test('listen: speech to text only', async () => {
   assert.match((await r.json()).text, /fraction/);
 });
 
+test('feature 11: no voice without spoken consent; clone, watermark, delete', async () => {
+  const sid = 'voice-test-sid-1';
+  const up = () => fetch(u(`/api/voice?sid=${sid}&lang=kn-IN`), { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: Buffer.alloc(9000, 5) });
+  fakeFlags.consent = false;
+  let r = await up();
+  assert.equal(r.status, 422);
+  assert.equal(calls.some((c) => c.path === '/voices/create'), false);
+  fakeFlags.consent = true;
+  r = await up();
+  assert.equal(r.status, 201);
+  assert.equal((await (await fetch(u(`/api/voice?sid=${sid}`))).json()).has, true);
+  const ex = await fetch(u(`/api/voice/explain?sid=${sid}&ws=${pageId}`), { method: 'POST' });
+  const j = await ex.json();
+  assert.equal(ex.status, 200, j.error);
+  assert.equal(j.watermark.verdict, 'watermarked');
+  const clone = calls.filter((c) => c.path === '/voices/clone').at(-1).body;
+  assert.match(clone, /name="voice_id"\r\n\r\nsvc-test-1/);
+  assert.match(clone, /name="language_code"\r\n\r\nen-IN/);
+  const del = await (await fetch(u(`/api/voice?sid=${sid}`), { method: 'DELETE' })).json();
+  assert.equal(del.had, true);
+  assert.ok(calls.some((c) => c.path === '/voices/delete/svc-test-1'));
+  assert.equal((await (await fetch(u(`/api/voice?sid=${sid}`))).json()).has, false);
+  assert.equal((await fetch(u(`/api/voice/explain?sid=${sid}&ws=${pageId}`), { method: 'POST' })).status, 409);
+});
+
 test('a cut-off 105B reply is retried, not shown as a crash', async () => {
   fakeFlags.truncateOnce = true;
   const { result } = await run('/api/explain', Buffer.concat([page, Buffer.from('another photo')]));
