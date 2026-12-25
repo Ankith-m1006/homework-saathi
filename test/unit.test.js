@@ -176,3 +176,49 @@ test('a hint that names the answer is caught', () => {
   assert.equal(namesTheAnswer({ question: 'Write the plural of "child".', expected: 'children', hint: "Would you say '5 childs' or '5 children'?" }), true);
   assert.equal(namesTheAnswer({ question: 'Write the plural of "child".', expected: 'children', hint: 'We say one book, two books. Is child the same?' }), false);
 });
+
+import { I18N, strings, htmlLang } from '../public/i18n.js';
+test('interface strings: all 10 languages, every key, nothing empty', () => {
+  const langs = ['kn-IN', 'hi-IN', 'ta-IN', 'te-IN', 'ml-IN', 'mr-IN', 'bn-IN', 'gu-IN', 'pa-IN', 'od-IN'];
+  assert.deepEqual(Object.keys(I18N).sort(), [...langs].sort());
+  const keys = Object.keys(I18N['kn-IN']).sort();
+  for (const l of langs) {
+    assert.deepEqual(Object.keys(I18N[l]).sort(), keys, l);
+    for (const k of keys) {
+      const v = I18N[l][k];
+      if (typeof v === 'function') {
+        const out = v.length === 2 ? v(13, 29) : v(13);
+        assert.equal(typeof out, 'string', `${l}.${k}`);
+        assert.match(out, /13/, `${l}.${k}`);
+        if (v.length === 2) assert.match(out, /29/, `${l}.${k}`);
+        assert.doesNotMatch(out, /\$\{|undefined/, `${l}.${k}`);
+      } else {
+        assert.equal(typeof v, 'string', `${l}.${k}`);
+        assert.ok(v.trim().length > 0, `${l}.${k} is empty`);
+      }
+    }
+  }
+});
+
+test('interface strings: Kannada kept as reviewed; other scripts really differ', () => {
+  const kn = I18N['kn-IN'];
+  assert.equal(kn.hello, 'ನಮಸ್ಕಾರ');
+  assert.equal(kn.snap, 'ಇಂದಿನ ಹೋಮ್‌ವರ್ಕ್ ಫೋಟೋ ತೆಗೆಯಿರಿ');
+  assert.equal(kn.ofRight(3, 5), '5 ರಲ್ಲಿ 3 ಸರಿ');
+  assert.equal(kn.streak(4), 'ಈ ವಾರ 4 ದಿನ');
+  assert.match(I18N['hi-IN'].check, /[ऀ-ॿ]/);
+  assert.match(I18N['ta-IN'].check, /[஀-௿]/);
+  assert.doesNotMatch(I18N['hi-IN'].check + I18N['ta-IN'].weak, /[ಀ-೿]/); // no Kannada left behind
+  assert.equal(strings('xx-IN'), I18N['kn-IN']);
+  assert.equal(htmlLang('od-IN'), 'or');
+  assert.equal(htmlLang('hi-IN'), 'hi');
+});
+
+test('interface strings: every data-i18n key in index.html exists; app.js has no hard-coded Kannada', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const used = [...html.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(used.length >= 13);
+  for (const k of used) assert.ok(k in I18N['kn-IN'], k);
+  const js = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(js, /[ಀ-೿]/);
+});

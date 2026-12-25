@@ -22,6 +22,7 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | Ask by voice | Hold the mic and ask, e.g. "ee fraction andre enu?". A spoken answer comes back, about that page only. Typing in English letters works too. |
 | School words | Each English term in the parent's script with its meaning. Tap to hear it. |
 | No settings | The app picks the language from the parent's first words. |
+| Interface in your language | The app's own labels follow the language too (10 languages), translated once with Sarvam Translate by `eval/make-i18n.mjs`. |
 | Diary and week | Pages and checks saved by subject, with a day streak. |
 | Weak spots | Mistakes grouped by concept ("half of a number"). One tap gives 3 fresh practice questions, and the child's answers are checked. |
 | Word bank quiz | "What does *denominator* mean?" The parent answers in their own language, by voice or typing. |
