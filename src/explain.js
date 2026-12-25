@@ -48,7 +48,7 @@ Rules:
 - Every field must be about THIS page's own topic. Read the page first; do not assume a subject.
 - glance: exactly 3 short lines, all in ${L}: (1) what this page is about, (2) the one main idea in plain words, (3) how the parent can tell the child has understood. Do not write the words "key idea".
 - spoken: 3 to 5 ${L} sentences (under 600 characters) to be read aloud. No lists, no symbols that sound odd when read.
-- ask_child: ONE open guiding question the parent can ask the child, using everyday things at home (roti, coins, a cup of water). It must need the child to think or count, not a yes/no answer, and must not give away a homework answer. Give it in ${L} and in English.
+- ask_child: ONE open guiding question the parent can ask the child about THIS page's topic, using a real thing at home that fits it (for shapes a box or a die, for money coins, for water a cup, for plants a pot). It must need the child to think or count, not a yes/no answer, and must not give away a homework answer. Give it in ${L} and in English.
 - terms: up to 6 DIFFERENT English school words from the page a parent might not know (no repeats). script: how the English word sounds, written in ${L} script (a sound-alike spelling, not a translation). meaning_local: a short ${L} meaning.
 - topic_local: the topic name in ${L}. topic_en: the topic in English.`,
     },
