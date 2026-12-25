@@ -280,13 +280,13 @@ async function startRec(e) {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
       const buf = new Float32Array(an.fftSize);
-      meter = setInterval(() => { an.getFloatTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v)); peak = Math.max(peak, m); }, 60);
+      meter = setInterval(() => { an.getFloatTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v)); peak = Math.max(peak, m); $('mic').style.setProperty('--lvl', Math.min(1, m * 2.5).toFixed(2)); }, 60);
       stream.getTracks()[0].addEventListener('ended', () => ctx.close());
       rec.addEventListener('stop', () => { clearInterval(meter); ctx.close().catch(() => {}); });
     } catch { peak = 1; }
     chunks = [];
     rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
-    rec.onstop = () => { stream.getTracks().forEach((t) => t.stop()); const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); rec = null; $('mic').classList.remove('rec'); if (peak < SILENCE_PEAK) $('a-st').textContent = "I couldn't hear you. Hold the button and speak a little louder.";
+    rec.onstop = () => { stream.getTracks().forEach((t) => t.stop()); const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); rec = null; $('mic').classList.remove('rec'); $('mic').style.setProperty('--lvl', 0); if (peak < SILENCE_PEAK) $('a-st').textContent = "I couldn't hear you. Hold the button and speak a little louder.";
       else if (blob.size > 800) ask({ audio: blob }); else $('a-st').textContent = 'Too short. Hold the button while you speak.'; };
     rec.start();
     $('mic').classList.add('rec'); $('a-st').textContent = 'Listening… let go when done';
