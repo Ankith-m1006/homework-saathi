@@ -1,0 +1,176 @@
+// Thin client for the Sarvam AI APIs Homework Saathi uses. The key stays on the server.
+// Products: Sarvam Vision (sarvam-vision-v1: parse, classify, document translation), Sarvam 105B (chat),
+// Bulbul v4 (text-to-speech), Saaras v4 (speech-to-text), transliteration, language ID and translation.
+import { existsSync, readFileSync } from 'node:fs';
+import { inflateRawSync } from 'node:zlib';
+
+export function loadEnv() {
+  for (const p of [new URL('../.env', import.meta.url), new URL('../../.env.local', import.meta.url)]) {
+    if (!existsSync(p)) continue;
+    for (const line of readFileSync(p, 'utf8').split('\n')) {
+      const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+      if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+    }
+  }
+}
+
+export const BASE = 'https://api.sarvam.ai';
+export const MODELS = {
+  vision: 'sarvam-vision-v1',
+  chat: 'sarvam-105b',
+  talk: 'sarvam-105b-conversations',
+  tts: 'bulbul:v4-flash',
+  stt: 'saaras:v4',
+  translate: 'sarvam-translate:v1',
+  prism: 'sarvam-prism',
+};
+
+const key = () => {
+  const k = process.env.SARVAM_API_KEY;
+  if (!k) throw new SarvamError('SARVAM_API_KEY is not set', 0);
+  return k;
+};
+
+export class SarvamError extends Error {
+  constructor(message, status, body) { super(message); this.status = status; this.body = body; }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// One request with the retry rules from the docs: 429 and 5xx back off, 402 (no credits) never retries.
+async function call(path, { method = 'POST', json, form, timeout = 60000, raw = false } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const headers = { 'api-subscription-key': key() };
+    let body;
+    if (json) { headers['content-type'] = 'application/json'; body = JSON.stringify(json); }
+    if (form) body = form;
+    const r = await fetch(BASE + path, { method, headers, body, signal: AbortSignal.timeout(timeout) });
+    if (r.ok) return raw ? r : r.json();
+    const text = await r.text();
+    const retry = (r.status === 429 || r.status >= 502) && attempt < 3;
+    if (!retry) throw new SarvamError(`Sarvam ${path} ${r.status}: ${text.slice(0, 300)}`, r.status, text);
+    const after = Number(r.headers.get('retry-after')) * 1000 || 800 * 2 ** attempt;
+    await sleep(after);
+  }
+}
+
+// ---------- Sarvam Vision (Document AI): async jobs ----------
+function fileForm(buf, filename, mime, fields) {
+  const f = new FormData();
+  f.append('file', new Blob([buf], { type: mime }), filename);
+  for (const [k, v] of Object.entries(fields)) if (v !== undefined) f.append(k, typeof v === 'string' ? v : JSON.stringify(v));
+  return f;
+}
+
+async function waitJob(jobId, { every = 1500, max = 120000 } = {}) {
+  const t0 = Date.now();
+  for (;;) {
+    const s = await call(`/doc-ai/v1/job/${jobId}/status`, { method: 'GET' });
+    const st = String(s.status || s.job_state || '').toLowerCase();
+    if (['completed', 'partially_completed'].includes(st)) return s;
+    if (['failed', 'rejected'].includes(st)) throw new SarvamError(`Vision job ${st}: ${JSON.stringify(s).slice(0, 300)}`, 0, s);
+    if (Date.now() - t0 > max) throw new SarvamError('Vision job timed out', 0, s);
+    await sleep(every);
+  }
+}
+
+async function jobResult(jobId) {
+  const d = await call(`/doc-ai/v1/job/${jobId}/download-url`, { method: 'GET' });
+  const url = d.download_url || d.url || d.downloadUrl || Object.values(d).find((v) => typeof v === 'string' && v.startsWith('http'));
+  if (!url) throw new SarvamError(`No download url: ${JSON.stringify(d).slice(0, 200)}`, 0, d);
+  const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
+  const buf = Buffer.from(await r.arrayBuffer());
+  return buf[0] === 0x50 && buf[1] === 0x4b ? unzip(buf) : { 'result.json': buf };
+}
+
+// Parse a page photo into markdown. contentType: printed | handwritten | mixed.
+export async function visionParse(buf, { filename = 'page.jpg', mime = 'image/jpeg', language = 'en-IN', contentType = 'printed', format = 'md' } = {}) {
+  const job = await call('/doc-ai/v1/job/parse', { form: fileForm(buf, filename, mime, { language, output_format: format, content_type: contentType, auto_orient: 'true' }) });
+  const id = job.job_id || job.id;
+  await waitJob(id);
+  const files = await jobResult(id);
+  const pick = (ext) => Object.entries(files).find(([n]) => n.endsWith(ext))?.[1]?.toString('utf8');
+  return { jobId: id, markdown: pick('.md') || pick('.html') || '', json: pick('.json') || null, files: Object.keys(files) };
+}
+
+// Sort the photo: textbook page, worksheet, the child's answer sheet, or something else.
+export const PAGE_KINDS = [
+  { type: 'textbook', description: 'A printed school textbook page that teaches a topic, with explanations and examples.', positive_examples: ['NCERT maths chapter page on fractions'], negative_examples: ['A page of handwritten answers'] },
+  { type: 'worksheet', description: 'Printed homework questions or exercises for the child to answer, possibly with blanks.', positive_examples: ['Exercise 4.2 with 10 questions'], negative_examples: ['A story page with no questions'] },
+  { type: 'answer_sheet', description: "A notebook or sheet with the child's own handwritten answers.", positive_examples: ['Handwritten sums in a ruled notebook'], negative_examples: ['A printed textbook page'] },
+  { type: 'other', description: 'Anything that is not school work: a circular, a receipt, a photo of a person.', positive_examples: ['School fee receipt'], negative_examples: ['Homework questions'] },
+];
+
+export async function visionClassify(buf, { filename = 'page.jpg', mime = 'image/jpeg' } = {}) {
+  const job = await call('/doc-ai/v1/job/classify', {
+    form: fileForm(buf, filename, mime, {
+      categories: PAGE_KINDS,
+      instructions: 'Classify a photo a parent took of their child\'s school work.',
+      review_policy: { min_class_confidence: 0.6 },
+    }),
+  });
+  const id = job.job_id || job.id;
+  await waitJob(id);
+  const files = await jobResult(id);
+  const txt = Object.values(files).map((b) => b.toString('utf8')).find((t) => t.trim().startsWith('{') || t.trim().startsWith('['));
+  return { jobId: id, raw: txt ? JSON.parse(txt) : null };
+}
+
+// ---------- Sarvam 105B ----------
+export async function chat({ messages, model = MODELS.chat, schema, maxTokens = 2500, reasoning = 'low', temperature = 0.2 }) {
+  const body = { model, messages, max_tokens: maxTokens, temperature, reasoning_effort: reasoning };
+  if (schema) body.response_format = { type: 'json_schema', json_schema: { name: schema.name, strict: true, schema: schema.schema } };
+  const r = await call('/v2/chat/completions', { json: body, timeout: 90000 });
+  const msg = r.choices?.[0]?.message || {};
+  let content = (msg.content || '').trim();
+  if (schema) {
+    content = content.replace(/^```(?:json)?\s*|\s*```$/g, '');
+    return { data: JSON.parse(content), usage: r.usage };
+  }
+  return { text: content, usage: r.usage };
+}
+
+// ---------- Bulbul v4 ----------
+export const VOICES = { 'kn-IN': 'suchitra_kn_narration' };
+export async function speak(text, { language = 'kn-IN', speaker, pace = 0.95 } = {}) {
+  const r = await call('/text-to-speech', {
+    json: { text: text.slice(0, 2500), language_code: language, model: MODELS.tts, speaker: speaker || VOICES[language], pace, output_audio_codec: 'mp3', enable_preprocessing: true },
+  });
+  return Buffer.from(r.audios[0], 'base64');
+}
+
+// ---------- Language tools ----------
+export async function transliterate(input, target = 'kn-IN', source = 'en-IN') {
+  const r = await call('/transliterate', { json: { input, source_language_code: source, target_language_code: target } });
+  return r.transliterated_text;
+}
+
+export async function detectLanguage(input) {
+  return call('/text-lid', { json: { input: input.slice(0, 1000) } });
+}
+
+export async function translate(input, target = 'kn-IN', source = 'en-IN') {
+  const r = await call('/translate', { json: { input: input.slice(0, 2000), source_language_code: source, target_language_code: target, model: MODELS.translate } });
+  return r.translated_text;
+}
+
+// ---------- tiny ZIP reader (stored + deflate), so we need no dependencies ----------
+export function unzip(buf) {
+  let eocd = buf.length - 22;
+  while (eocd >= 0 && buf.readUInt32LE(eocd) !== 0x06054b50) eocd--;
+  if (eocd < 0) throw new Error('not a zip');
+  const n = buf.readUInt16LE(eocd + 10);
+  let p = buf.readUInt32LE(eocd + 16);
+  const out = {};
+  for (let i = 0; i < n; i++) {
+    const method = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20);
+    const nlen = buf.readUInt16LE(p + 28), xlen = buf.readUInt16LE(p + 30), clen = buf.readUInt16LE(p + 32);
+    const local = buf.readUInt32LE(p + 42);
+    const name = buf.toString('utf8', p + 46, p + 46 + nlen);
+    const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    const data = buf.subarray(start, start + csize);
+    if (!name.endsWith('/')) out[name] = method === 8 ? inflateRawSync(data) : Buffer.from(data);
+    p += 46 + nlen + xlen + clen;
+  }
+  return out;
+}

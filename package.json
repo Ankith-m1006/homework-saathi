@@ -1,0 +1,9 @@
+{
+  "name": "homework-saathi",
+  "version": "0.1.0",
+  "description": "Helps parents guide their child's English-medium homework in their own language. Built on Sarvam AI.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": { "start": "node server.js", "test": "node --test test/" },
+  "engines": { "node": ">=20" }
+}

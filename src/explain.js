@@ -1,0 +1,92 @@
+// Feature 1: snap and understand. Photo -> Sarvam Vision (classify + parse) -> Sarvam 105B explains the idea
+// TO THE PARENT in their language -> transliteration for school words -> Bulbul reads it aloud.
+import * as sarvam from './sarvam.js';
+
+export const LANGS = {
+  'kn-IN': 'Kannada', 'hi-IN': 'Hindi', 'ta-IN': 'Tamil', 'te-IN': 'Telugu', 'ml-IN': 'Malayalam', 'mr-IN': 'Marathi',
+  'bn-IN': 'Bengali', 'gu-IN': 'Gujarati', 'pa-IN': 'Punjabi', 'od-IN': 'Odia', 'en-IN': 'English',
+};
+
+export const EXPLAIN_SCHEMA = {
+  name: 'explanation',
+  schema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['subject', 'topic_en', 'topic_local', 'glance', 'spoken', 'ask_child', 'terms'],
+    properties: {
+      subject: { type: 'string', enum: ['Maths', 'EVS', 'Science', 'English', 'Social', 'Language', 'Other'] },
+      topic_en: { type: 'string' },
+      topic_local: { type: 'string' },
+      glance: { type: 'array', items: { type: 'string' } },
+      spoken: { type: 'string' },
+      ask_child: {
+        type: 'object', additionalProperties: false, required: ['local', 'en'],
+        properties: { local: { type: 'string' }, en: { type: 'string' } },
+      },
+      terms: {
+        type: 'array',
+        items: {
+          type: 'object', additionalProperties: false, required: ['en', 'meaning_local'],
+          properties: { en: { type: 'string' }, meaning_local: { type: 'string' } },
+        },
+      },
+    },
+  },
+};
+
+export function explainPrompt(pageText, kind, lang) {
+  const L = LANGS[lang] || 'Kannada';
+  return [
+    {
+      role: 'system',
+      content: `You help a parent who is more at home in ${L} than English guide their child's English-medium homework.
+You explain TO THE PARENT, so they can teach the child. You never just hand over the answers to the questions.
+Rules:
+- Use ONLY what is on the page below. If the page is unclear, say so plainly.
+- Write in simple, spoken ${L}, the way a friendly neighbour who is a teacher would talk. Short sentences.
+- Keep English school words (like "numerator") in English inside the ${L} sentence when parents usually hear them that way.
+- glance: exactly 3 short ${L} lines: what the page is about, the key idea, how to check the child understood.
+- spoken: 3 to 5 ${L} sentences (under 600 characters) to be read aloud. No lists, no symbols that sound odd when read.
+- ask_child: ONE guiding question the parent can ask the child, using everyday things at home (roti, coins, a cup of water). Give it in ${L} and in English.
+- terms: up to 6 English school words from the page a parent might not know, each with a short ${L} meaning.
+- topic_local: the topic name in ${L}. topic_en: the topic in English.`,
+    },
+    { role: 'user', content: `This photo was sorted as: ${kind}.\n\nPage text (read by OCR):\n"""\n${pageText.slice(0, 12000)}\n"""` },
+  ];
+}
+
+// stage(name) lets the caller show progress: reading, sorting, explaining, voicing.
+export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', stage = () => {} } = {}) {
+  const t0 = Date.now();
+  const timings = {};
+  const mark = (k) => { timings[k] = Date.now() - t0; };
+
+  stage('reading');
+  const [parsed, sorted] = await Promise.all([
+    sarvam.visionParse(image, { mime, filename: mime.includes('png') ? 'page.png' : 'page.jpg', contentType: 'mixed' }),
+    sarvam.visionClassify(image, { mime, filename: mime.includes('png') ? 'page.png' : 'page.jpg' }).catch((e) => ({ error: e.message })),
+  ]);
+  mark('vision');
+  const kind = pickKind(sorted.raw) || 'worksheet';
+
+  stage('explaining');
+  const { data, usage } = await sarvam.chat({ messages: explainPrompt(parsed.markdown, kind, lang), schema: EXPLAIN_SCHEMA, maxTokens: 3000 });
+  mark('explain');
+
+  stage('voicing');
+  const [audio, terms] = await Promise.all([
+    sarvam.speak(data.spoken, { language: lang }),
+    Promise.all((data.terms || []).slice(0, 6).map(async (t) => ({ ...t, script: await sarvam.transliterate(t.en, lang).catch(() => '') }))),
+  ]);
+  mark('voice');
+
+  return { kind, classify: sorted, page: parsed.markdown, lang, ...data, terms, audio: audio.toString('base64'), usage, timings };
+}
+
+// Classify output shape is not documented in detail; accept the common forms.
+export function pickKind(raw) {
+  if (!raw) return null;
+  const r = Array.isArray(raw) ? raw[0] : raw;
+  const c = r?.label || r?.type || r?.class || r?.category || r?.predicted_class || r?.result?.label || r?.pages?.[0]?.label;
+  return typeof c === 'string' ? c.toLowerCase() : null;
+}

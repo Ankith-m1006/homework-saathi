@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fcfcfc">
+<title>Homework Saathi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Instrument+Sans:wght@400..700&family=Noto+Sans+Kannada:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main class="app">
+
+  <!-- Home -->
+  <section class="screen home" id="v-home">
+    <div class="home-top">
+      <div class="bar"><span class="word" style="font-size:18px">saathi</span>
+        <select class="langsel" id="lang" aria-label="Your language">
+          <option value="kn-IN">ಕನ್ನಡ</option><option value="hi-IN">हिन्दी</option><option value="ta-IN">தமிழ்</option><option value="te-IN">తెలుగు</option>
+          <option value="ml-IN">മലയാളം</option><option value="mr-IN">मराठी</option><option value="bn-IN">বাংলা</option><option value="gu-IN">ગુજરાતી</option>
+          <option value="pa-IN">ਪੰਜਾਬੀ</option><option value="od-IN">ଓଡ଼ିଆ</option>
+        </select></div>
+      <div class="greet">
+        <div class="orn" style="width:170px" aria-hidden="true"></div>
+        <span class="today" id="today"></span>
+        <p class="hello">ನಮಸ್ಕಾರ</p>
+        <p class="sub">Your child's homework, explained to you</p>
+      </div>
+    </div>
+    <div class="home-body">
+      <button class="snap3" type="button" id="snap">
+        <span class="gtile f-in"></span>
+        <span><span class="kn">ಇಂದಿನ ಹೋಮ್‌ವರ್ಕ್ ಫೋಟೋ ತೆಗೆಯಿರಿ</span><small>Take a photo of today's homework</small><span class="go">Open camera</span></span>
+      </button>
+      <input type="file" id="file" accept="image/jpeg,image/png" capture="environment" hidden>
+      <div class="acts">
+        <button class="act" type="button" id="t-check" data-soon><span class="gtile f-or"></span><span class="kn">ಉತ್ತರ ಪರಿಶೀಲಿಸಿ</span><span class="sub">Check answers · soon</span></button>
+        <button class="act" type="button" id="t-ask" data-soon><span class="gtile f-gr"></span><span class="kn">ಪ್ರಶ್ನೆ ಕೇಳಿ</span><span class="sub">Ask by voice · soon</span></button>
+      </div>
+      <div class="streak" id="streak" hidden><div class="dots" id="dots"></div><span id="streak-t"></span></div>
+      <div class="orn" aria-hidden="true"></div>
+      <div id="diary"></div>
+      <p class="sub" id="empty" style="text-align:center">Your homework diary starts with the first photo.</p>
+      <p class="foot-note">Powered by Sarvam AI · a hackathon project, not a Sarvam AI product</p>
+    </div>
+  </section>
+
+  <!-- Working -->
+  <section class="screen" id="v-work" hidden>
+    <div class="bar"><button class="back" type="button" data-home aria-label="Back">‹</button><span class="chip">Reading the page</span></div>
+    <img class="thumb" id="w-thumb" alt="Your photo">
+    <div class="work">
+      <span class="gtile f-sky"></span>
+      <ol class="steps" id="steps">
+        <li data-s="reading"><i></i><span><span class="kn">ಪುಟ ಓದುತ್ತಿದೆ</span><small>Sarvam Vision · parse + classify</small></span></li>
+        <li data-s="explaining"><i></i><span><span class="kn">ನಿಮಗಾಗಿ ವಿವರಿಸುತ್ತಿದೆ</span><small>Sarvam 105B</small></span></li>
+        <li data-s="voicing"><i></i><span><span class="kn">ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ</span><small>Bulbul v4 · transliteration</small></span></li>
+      </ol>
+      <div class="err" id="w-err" hidden></div>
+    </div>
+  </section>
+
+  <!-- Lesson -->
+  <section class="screen" id="v-lesson" hidden>
+    <div class="bar"><span class="ttl"><button class="back" type="button" data-home aria-label="Back">‹</button>Lesson</span><span class="chip" id="l-kind"></span></div>
+    <div class="page"><span class="tag" id="l-subject"></span><span class="kn" id="l-topic"></span><span class="sub" id="l-topic-en"></span></div>
+    <button class="player" type="button" id="l-play" aria-label="Play the explanation">
+      <span class="play" aria-hidden="true"><svg width="12" height="14" viewBox="0 0 12 14" id="l-icon"><path d="M0 0l12 7-12 7z" fill="#fff"/></svg></span>
+      <span class="prog"><span class="wave" aria-hidden="true"></span><span class="track"><i id="l-bar"></i></span></span>
+      <span class="time" id="l-time">0:00</span>
+    </button>
+    <audio id="l-audio" preload="auto"></audio>
+    <div class="glance"><span class="mini">At a glance</span><ul id="l-glance"></ul></div>
+    <div class="terms" id="l-terms"></div>
+    <div class="ask"><span class="mini">Ask your child</span><span class="kn" id="l-ask"></span><span class="sub" id="l-ask-en"></span></div>
+    <details class="raw"><summary>What Sarvam Vision read on the page</summary><pre id="l-page"></pre><p class="sub" id="l-meta"></p></details>
+    <p class="foot-note">Powered by Sarvam AI</p>
+  </section>
+
+</main>
+<script src="app.js" type="module"></script>
+</body>
+</html>

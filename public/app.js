@@ -1,0 +1,151 @@
+// Homework Saathi front end. No framework: three views, one photo flow.
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// ---------- Sarvam's motif artwork, as in the approved preview ----------
+const BLOCK = { 'f-in': 'motif-block-03.png', 'f-or': 'motif-block-04.png', 'f-gr': 'motif-block-01.png', 'f-pk': 'motif-block-02.png', 'f-sky': 'motif-block-03.png' };
+const FIELD = { 't-check': 'field-shield.png', 't-ask': 'field-lotus.png' };
+const CROPS = ['model-02.svg', 'model-05.svg', 'model-06.svg', 'model-12.svg', 'model-11.svg', 'model-15.svg'];
+function dress(root = document) {
+  root.querySelectorAll('.gtile:not(.real)').forEach((g) => {
+    const k = Object.keys(BLOCK).find((c) => g.classList.contains(c)) || 'f-in';
+    const act = g.closest('.act');
+    g.classList.add('real');
+    g.innerHTML = `<img src="assets/${act && FIELD[act.id] ? FIELD[act.id] : BLOCK[k]}" alt="">`;
+  });
+  root.querySelectorAll('.orn:not(.done)').forEach((o) => { o.classList.add('done'); o.insertAdjacentHTML('beforeend', '<img src="assets/motif.svg" alt="">'); });
+}
+
+// ---------- views ----------
+const views = ['home', 'work', 'lesson'];
+function show(v) { views.forEach((x) => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v !== 'lesson') stopAudio(); }
+document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { renderHome(); show('home'); }));
+
+// ---------- language ----------
+const lang = $('lang');
+lang.value = store.get('lang', 'kn-IN');
+lang.addEventListener('change', () => store.set('lang', lang.value));
+
+// ---------- home ----------
+function renderHome() {
+  const d = new Date();
+  $('today').innerHTML = `<span class="kn">ಇಂದು</span> · Today, ${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}`;
+  const diary = store.get('diary', []);
+  const CROP = ['scallop', 'cusp', 'star6'];
+  $('diary').innerHTML = diary.slice(0, 6).map((e, i) => `<button class="hw" type="button" data-i="${i}" style="width:100%;border:none;font:inherit;text-align:left;cursor:pointer">
+      <span class="crop em" aria-hidden="true"><img class="mot" src="assets/${CROPS[i % CROPS.length]}" alt=""></span>
+      <div><div class="t">${esc(e.subject)} · ${esc(e.topic_en)}</div><div class="m">${esc(when(e.at))} · ${esc(kindLabel(e.kind))}</div></div>
+      <span class="badge inf">Explained</span></button>`).join('');
+  $('diary').querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => openLesson(diary[Number(b.dataset.i)].result)));
+  // streak: last 5 days with at least one page
+  const days = new Set(diary.map((e) => new Date(e.at).toDateString()));
+  const dots = [4, 3, 2, 1, 0].map((k) => { const x = new Date(); x.setDate(x.getDate() - k); return { on: days.has(x.toDateString()), today: k === 0 }; });
+  const n = dots.filter((x) => x.on).length;
+  $('streak').hidden = diary.length === 0;
+  $('empty').hidden = diary.length > 0;
+  $('dots').innerHTML = dots.map((x) => `<i class="${x.on ? (x.today ? 'today' : 'on') : ''}"></i>`).join('');
+  $('dots').setAttribute('aria-label', `Homework done ${n} of the last 5 days`);
+  $('streak-t').innerHTML = `<span class="kn">ಈ ವಾರ ${n} ದಿನ</span> <span class="sub" style="display:inline">· ${n} day${n === 1 ? '' : 's'} this week</span>`;
+}
+const when = (t) => { const d = new Date(t); const today = new Date().toDateString() === d.toDateString(); return today ? 'Today ' + d.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en', { day: 'numeric', month: 'short' }); };
+const kindLabel = (k) => ({ textbook: 'Textbook page', worksheet: 'Worksheet', answer_sheet: 'Answer sheet', other: 'Photo' })[k] || 'Page';
+
+document.querySelectorAll('[data-soon]').forEach((b) => b.addEventListener('click', () => { b.querySelector('.sub').textContent = 'Coming in the next build'; }));
+
+// ---------- photo flow ----------
+$('snap').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', async (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = '';
+  if (f) run(f);
+});
+
+// Shrink big phone photos before upload (cheap Android phones, slow data).
+async function shrink(file, max = 2000) {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
+}
+
+async function run(file) {
+  show('work');
+  $('w-err').hidden = true;
+  $('w-thumb').src = URL.createObjectURL(file);
+  setStage('reading');
+  try {
+    const blob = await shrink(file).catch(() => file);
+    const r = await fetch(`/api/explain?lang=${encodeURIComponent(lang.value)}`, { method: 'POST', headers: { 'content-type': blob.type || 'image/jpeg' }, body: blob });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Upload failed');
+    for (;;) {
+      await new Promise((ok) => setTimeout(ok, 900));
+      const s = await (await fetch(`/api/job/${j.id}`)).json();
+      if (s.stage === 'error') throw new Error(s.error);
+      if (s.stage === 'done') { save(s.result); return openLesson(s.result); }
+      setStage(s.stage);
+    }
+  } catch (err) {
+    $('w-err').textContent = err.message;
+    $('w-err').hidden = false;
+  }
+}
+
+function setStage(stage) {
+  const order = ['reading', 'explaining', 'voicing'];
+  const at = order.indexOf(stage);
+  $('steps').querySelectorAll('li').forEach((li, i) => { li.className = i < at ? 'done' : i === at ? 'now' : ''; });
+}
+
+function save(result) {
+  const diary = store.get('diary', []);
+  // keep text only (no audio, no photo) so the diary stays small and private
+  const slim = { ...result, audio: undefined };
+  diary.unshift({ at: Date.now(), subject: result.subject, topic_en: result.topic_en, kind: result.kind, result: slim });
+  store.set('diary', diary.slice(0, 60));
+}
+
+// ---------- lesson ----------
+const audio = $('l-audio');
+function openLesson(r) {
+  $('l-kind').textContent = kindLabel(r.kind);
+  $('l-subject').textContent = r.subject;
+  $('l-topic').textContent = r.topic_local;
+  $('l-topic-en').textContent = r.topic_en;
+  $('l-glance').innerHTML = (r.glance || []).map((g) => `<li>${esc(g)}</li>`).join('');
+  $('l-terms').innerHTML = (r.terms || []).map((t) => `<div class="term"><span class="lab">Aa · Transliteration</span><code>${esc(t.en)}</code><span class="kn">${esc(t.script || t.en)} <small>· ${esc(t.meaning_local)}</small></span></div>`).join('');
+  $('l-ask').textContent = r.ask_child?.local || '';
+  $('l-ask-en').textContent = r.ask_child?.en || '';
+  $('l-page').textContent = r.page || '';
+  $('l-meta').textContent = r.timings ? `Photo to voice: ${(r.timings.voice / 1000).toFixed(1)} s${r.cached ? ' (saved earlier)' : ''}` : '';
+  $('l-play').hidden = !r.audio;
+  if (r.audio) audio.src = 'data:audio/mpeg;base64,' + r.audio;
+  show('lesson');
+}
+
+$('l-play').addEventListener('click', () => { if (audio.paused) audio.play(); else audio.pause(); });
+audio.addEventListener('play', () => icon(true));
+audio.addEventListener('pause', () => icon(false));
+audio.addEventListener('timeupdate', () => {
+  const p = audio.duration ? audio.currentTime / audio.duration : 0;
+  $('l-bar').style.width = (p * 100).toFixed(1) + '%';
+  const t = Math.round(audio.duration ? audio.duration - audio.currentTime : 0);
+  $('l-time').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  document.querySelectorAll('#v-lesson .wave span').forEach((s, i, all) => s.classList.toggle('on', i / all.length < p));
+});
+function icon(playing) { $('l-icon').innerHTML = playing ? '<path d="M1 0h3v14H1zM8 0h3v14H8z" fill="#fff"/>' : '<path d="M0 0l12 7-12 7z" fill="#fff"/>'; }
+function stopAudio() { try { audio.pause(); } catch {} }
+
+document.querySelectorAll('.wave').forEach((w) => {
+  [5, 9, 14, 18, 12, 7, 15, 19, 10, 6, 13, 17, 9, 5, 8, 14, 18, 11, 7, 10, 16, 8, 5, 12, 17, 8, 6, 13].forEach((h) => { const s = document.createElement('span'); s.style.height = h + 'px'; w.appendChild(s); });
+});
+
+dress();
+renderHome();
+window.saathi = { openLesson }; // handy for testing the lesson view
