@@ -96,6 +96,36 @@ test('feature 2: page through Sarvam document translation', async () => {
   assert.equal((await fetch(u('/api/translate?ws=000000000000000000000000'), { method: 'POST' })).status, 404);
 });
 
+async function poll(id) {
+  for (let i = 0; i < 100; i++) { const s = await (await fetch(u('/api/job/' + id))).json(); if (s.stage === 'done' || s.stage === 'error') return s; await new Promise((ok) => setTimeout(ok, 50)); }
+}
+test('feature 4: ask by voice -> Saaras codemix with page keyterms -> 105B Conversations -> Prism guard -> Bulbul', async () => {
+  const r = await fetch(u(`/api/ask?lang=kn-IN&ws=${pageId}&sid=test-sid-123`), { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: Buffer.alloc(4000, 7) });
+  assert.equal(r.status, 202);
+  const s = await poll((await r.json()).id);
+  assert.equal(s.stage, 'done', s.error);
+  assert.match(s.result.heard, /fraction/);
+  assert.ok(s.result.audio.length > 10);
+  const stt = calls.filter((c) => c.path === '/speech-to-text').at(-1).body;
+  assert.match(stt, /name="mode"\r\n\r\ncodemix/);
+  assert.match(stt, /name="model"\r\n\r\nsaaras:v4/);
+  assert.match(stt, /name="keyterms"\r\n\r\n\["Numerator","Denominator","Fractions"\]/);
+  const talk = JSON.parse(calls.filter((c) => c.path === '/v2/chat/completions').at(-1).body);
+  assert.equal(talk.model, 'sarvam-105b-conversations');
+  assert.match(talk.messages[0].content, /half of 6/); // grounded on the page
+  // a follow-up typed in English letters keeps the conversation
+  const r2 = await fetch(u(`/api/ask?lang=kn-IN&ws=${pageId}&sid=test-sid-123`), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'idu yaake?' }) });
+  const s2 = await poll((await r2.json()).id);
+  assert.equal(s2.stage, 'done', s2.error);
+  const talk2 = JSON.parse(calls.filter((c) => c.path === '/v2/chat/completions').at(-1).body);
+  assert.equal(talk2.messages.length, 4); // system + earlier question + earlier answer + new question
+  assert.ok(calls.some((c) => c.path === '/text-lid'));
+});
+test('ask refuses empty audio and unknown pages', async () => {
+  assert.equal((await fetch(u(`/api/ask?ws=${pageId}`), { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: Buffer.alloc(10) })).status, 400);
+  assert.equal((await fetch(u('/api/ask?ws=abc'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"text":"hi"}' })).status, 404);
+});
+
 test('a cut-off 105B reply is retried, not shown as a crash', async () => {
   fakeFlags.truncateOnce = true;
   const { result } = await run('/api/explain', Buffer.concat([page, Buffer.from('another photo')]));

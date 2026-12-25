@@ -22,7 +22,7 @@ function dress(root = document) {
 }
 
 // ---------- views ----------
-const views = ['home', 'work', 'lesson', 'check'];
+const views = ['home', 'work', 'lesson', 'check', 'ask'];
 function show(v) { views.forEach((x) => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v !== 'lesson') stopAudio(); }
 document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { renderHome(); show('home'); }));
 
@@ -121,7 +121,9 @@ function save(result) {
 
 // ---------- lesson ----------
 const audio = $('l-audio');
+let currentLesson = null;
 function openLesson(r) {
+  currentLesson = r;
   $('l-kind').textContent = kindLabel(r.kind);
   $('l-subject').textContent = r.subject;
   $('l-topic').textContent = r.topic_local;
@@ -189,8 +191,8 @@ function openCheck(r) {
   const pct = r.of ? Math.round((r.right / r.of) * 100) : 0;
   $('c-ring').style.background = `conic-gradient(var(--green-600) 0 ${pct}%,var(--grey-200) ${pct}% 100%)`;
   $('c-score').textContent = `${r.right}/${r.of}`;
-  $('c-line').textContent = `${r.of} ರಲ್ಲಿ ${r.right} ಸರಿ`;
-  $('c-sub').textContent = r.of ? "Read from your child's handwriting and checked one by one." : 'No answers found on this photo. Try again with the whole page.';
+  $('c-sub').textContent = r.noAnswers ? "No written answers on this photo. Take a photo of the page your child wrote on." : "Read from your child's handwriting and checked one by one.";
+  $('c-line').textContent = r.noAnswers ? 'ಉತ್ತರಗಳು ಕಾಣಲಿಲ್ಲ' : `${r.of} ರಲ್ಲಿ ${r.right} ಸರಿ`;
   $('c-qs').innerHTML = r.items.map((it) => {
     const [cls, word] = BADGE[it.status] || BADGE.unsure;
     const flag = it.status === 'wrong' ? ' flag' : it.status === 'unsure' ? ' unsure' : '';
@@ -209,4 +211,91 @@ function openCheck(r) {
   show('check');
 }
 
-window.saathi = { openLesson, openCheck }; // handy for testing the lesson view
+// ---------- ask by voice ----------
+const sid = (() => { let v = store.get('sid', null); if (!v) { v = (crypto.randomUUID?.() || String(Math.random()).slice(2)) ; store.set('sid', v); } return v; })();
+let askLesson = null;
+const latestLesson = () => store.get('diary', []).find((d) => d.kind !== 'answer_sheet' && d.result?.pageId)?.result || null;
+function openAsk(lesson) {
+  askLesson = lesson || latestLesson();
+  if (!askLesson) { $('t-ask').querySelector('.sub').textContent = 'Take a photo of a page first'; return; }
+  $('a-page').textContent = `${askLesson.subject} · ${askLesson.topic_en}`;
+  $('a-keys').textContent = 'keyterms: ' + (askLesson.terms || []).slice(0, 3).map((t) => t.en).join(', ');
+  show('ask');
+}
+$('t-ask').addEventListener('click', () => openAsk());
+$('l-ask-btn').addEventListener('click', () => openAsk(currentLesson));
+
+function addBubble(cls, html) { $('a-hint').hidden = true; const d = document.createElement('div'); d.className = 'bubble ' + cls; d.innerHTML = html; $('a-chat').appendChild(d); d.scrollIntoView({ block: 'end', behavior: 'smooth' }); return d; }
+
+async function ask(payload) {
+  const me = addBubble('me', payload.text ? esc(payload.text) : '<span class="kn">…</span>');
+  const ai = addBubble('ai', '<span class="sub">Listening…</span>');
+  $('a-st').textContent = 'Working…';
+  try {
+    const opts = payload.audio ? { headers: { 'content-type': payload.audio.type.split(';')[0] || 'audio/webm' }, body: payload.audio } : { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: payload.text }) };
+    const r = await fetch(`/api/ask?lang=${encodeURIComponent(lang.value)}&ws=${askLesson.pageId}&sid=${sid}`, { method: 'POST', ...opts });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    for (;;) {
+      await new Promise((ok) => setTimeout(ok, 500));
+      const s = await (await fetch('/api/job/' + j.id)).json();
+      if (s.stage === 'error') throw new Error(s.error);
+      if (s.stage === 'listening' || s.stage === 'thinking') ai.innerHTML = `<span class="sub">${s.stage === 'listening' ? 'Listening…' : 'Thinking…'}</span>`;
+      if (s.stage === 'done') {
+        const x = s.result;
+        if (!x.reply) { me.innerHTML = '<span class="kn">…</span>'; ai.innerHTML = '<span class="sub">I could not hear a question. Hold the button while you speak.</span>'; break; }
+        // Feature 6: no settings. The language the parent speaks or types becomes the app language.
+        let switched = '';
+        if (x.replyLang && x.replyLang !== lang.value && [...lang.options].some((o) => o.value === x.replyLang)) {
+          lang.value = x.replyLang; store.set('lang', lang.value);
+          switched = ` · switched to ${lang.selectedOptions[0].textContent}`;
+        }
+        me.innerHTML = `${esc(x.script || x.heard)}<small>You · ${x.script ? 'typed, shown in script' : 'as you spoke'}${switched}</small>`;
+        ai.innerHTML = `<span class="kn">${esc(x.reply)}</span><button type="button">Play again</button>`;
+        const play = () => { const a = $('a-audio'); a.src = `data:${x.audioType};base64,${x.audio}`; a.play().catch(() => {}); };
+        ai.querySelector('button').addEventListener('click', play);
+        play();
+        break;
+      }
+    }
+  } catch (e) { ai.innerHTML = `<span class="sub">${esc(e.message)}</span>`; }
+  $('a-st').textContent = 'Hold to ask in any language';
+}
+
+$('a-form').addEventListener('submit', (e) => { e.preventDefault(); const t = $('a-text').value.trim(); if (!t) return; $('a-text').value = ''; ask({ text: t }); });
+
+// Hold to talk: record while the button is held (max 28 s; Saaras REST takes up to 30 s).
+let rec = null, chunks = [], recTimer = null, peak = 1, meter = null;
+export const SILENCE_PEAK = 0.02;
+async function startRec(e) {
+  e.preventDefault();
+  if (rec) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].find((t) => window.MediaRecorder?.isTypeSupported?.(t)) || '';
+    rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
+    // Measure the loudest moment: Saaras can invent words (even our keyterms) from silence, so silence is never sent.
+    peak = 0;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
+      const buf = new Float32Array(an.fftSize);
+      meter = setInterval(() => { an.getFloatTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v)); peak = Math.max(peak, m); }, 60);
+      stream.getTracks()[0].addEventListener('ended', () => ctx.close());
+      rec.addEventListener('stop', () => { clearInterval(meter); ctx.close().catch(() => {}); });
+    } catch { peak = 1; }
+    chunks = [];
+    rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+    rec.onstop = () => { stream.getTracks().forEach((t) => t.stop()); const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); rec = null; $('mic').classList.remove('rec'); if (peak < SILENCE_PEAK) $('a-st').textContent = "I couldn't hear you. Hold the button and speak a little louder.";
+      else if (blob.size > 800) ask({ audio: blob }); else $('a-st').textContent = 'Too short. Hold the button while you speak.'; };
+    rec.start();
+    $('mic').classList.add('rec'); $('a-st').textContent = 'Listening… let go when done';
+    recTimer = setTimeout(stopRec, 28000);
+  } catch { $('a-st').textContent = 'The microphone is off. Allow it in the browser, or type below.'; }
+}
+function stopRec() { clearTimeout(recTimer); if (rec && rec.state === 'recording') rec.stop(); }
+$('mic').addEventListener('pointerdown', startRec);
+['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => $('mic').addEventListener(ev, stopRec));
+$('mic').addEventListener('contextmenu', (e) => e.preventDefault());
+
+window.saathi = { openLesson, openCheck, openAsk }; // handy for testing the lesson view

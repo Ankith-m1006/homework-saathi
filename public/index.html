@@ -39,7 +39,7 @@
       <input type="file" id="file-check" accept="image/jpeg,image/png" capture="environment" hidden>
       <div class="acts">
         <button class="act" type="button" id="t-check"><span class="gtile f-or"></span><span class="kn">ಉತ್ತರ ಪರಿಶೀಲಿಸಿ</span><span class="sub">Check answers</span></button>
-        <button class="act" type="button" id="t-ask" data-soon><span class="gtile f-gr"></span><span class="kn">ಪ್ರಶ್ನೆ ಕೇಳಿ</span><span class="sub">Ask by voice · soon</span></button>
+        <button class="act" type="button" id="t-ask"><span class="gtile f-gr"></span><span class="kn">ಪ್ರಶ್ನೆ ಕೇಳಿ</span><span class="sub">Ask by voice</span></button>
       </div>
       <div class="streak" id="streak" hidden><div class="dots" id="dots"></div><span id="streak-t"></span></div>
       <div class="orn" aria-hidden="true"></div>
@@ -76,6 +76,18 @@
     <p class="foot-note">Powered by Sarvam AI</p>
   </section>
 
+  <!-- Ask -->
+  <section class="screen" id="v-ask" hidden>
+    <div class="bar"><span class="ttl"><button class="back" type="button" data-home aria-label="Back">‹</button>Ask</span><span class="live" id="a-live"><i></i>Saaras v4</span></div>
+    <div class="band">
+      <div class="modes"><span class="mode">codemix</span><span class="mode" id="a-page"></span><span class="mode" id="a-keys"></span></div>
+      <div class="chat" id="a-chat"><p class="sub" id="a-hint">Hold the button and ask about this page in your own words, in any mix of languages. <span class="kn">ಉದಾ: “ee fraction andre enu?”</span></p></div>
+      <audio id="a-audio"></audio>
+    </div>
+    <form class="typebox" id="a-form"><input id="a-text" autocomplete="off" placeholder="Or type here (any language, any letters)" aria-label="Type a question"><button class="btn btn-soft" type="submit">Ask</button></form>
+    <div class="micwrap"><button class="mic" type="button" id="mic" aria-label="Hold to ask"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><span class="sub" id="a-st">Hold to ask in any language</span></div>
+  </section>
+
   <!-- Lesson -->
   <section class="screen" id="v-lesson" hidden>
     <div class="bar"><span class="ttl"><button class="back" type="button" data-home aria-label="Back">‹</button>Lesson</span><span class="chip" id="l-kind"></span></div>
@@ -90,6 +102,7 @@
     <div class="terms" id="l-terms"></div>
     <div class="ask"><span class="mini">Ask your child</span><span class="kn" id="l-ask"></span><span class="sub" id="l-ask-en"></span></div>
     <div class="card trpage" id="l-tr"><div class="toggle"><div><span class="mini">Whole page in your language</span><div class="sub" id="l-tr-st">Translating the page…</div></div><span class="badge inf">Sarvam Translate</span></div><div class="md kn" id="l-tr-body"></div></div>
+    <button class="btn btn-dark" type="button" id="l-ask-btn" style="justify-content:center"><span class="kn">ಈ ಪುಟದ ಬಗ್ಗೆ ಕೇಳಿ</span> · Ask about this page</button>
     <details class="raw"><summary>What Sarvam Vision read on the page</summary><pre id="l-page"></pre><p class="sub" id="l-meta"></p></details>
     <p class="foot-note">Powered by Sarvam AI</p>
   </section>

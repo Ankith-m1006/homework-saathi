@@ -310,3 +310,11 @@ body{margin:0;background:var(--sf-2)}
 .trpage .md b{font-weight:650}
 .shimmer{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--grey-200),var(--grey-100),var(--grey-200));background-size:200% 100%;margin:6px 0}
 @media (prefers-reduced-motion:no-preference){.shimmer{animation:sh 1.4s linear infinite}@keyframes sh{to{background-position:-200% 0}}}
+
+.chat{display:flex;flex-direction:column;gap:10px}
+.bubble .meta{display:block;font-size:11px;opacity:.7;margin-top:3px;font-family:var(--sans)}
+.bubble.ai button{margin-top:6px;border:none;font:inherit;font-size:12px;border-radius:999px;padding:4px 10px;background:var(--indigo-100);color:var(--indigo-800);cursor:pointer}
+.typebox{display:flex;gap:8px}.typebox input{flex:1;min-width:0;border:none;border-radius:999px;padding:10px 14px;font:inherit;background:#fff;box-shadow:var(--shadow-btn-outline)}
+.mic.rec{background:linear-gradient(180deg,var(--orange-500),var(--orange-800))}
+@media (prefers-reduced-motion:no-preference){.mic.rec{animation:ring 1s ease-in-out infinite}@keyframes ring{50%{box-shadow:0 0 0 14px #ffffffb3,0 0 0 15px var(--orange-200),0 0 0 30px #ffffff59,0 0 0 31px var(--orange-100)}}}
+.mic{touch-action:none;-webkit-user-select:none;user-select:none}

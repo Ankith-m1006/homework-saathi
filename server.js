@@ -7,6 +7,7 @@ import { loadEnv } from './src/sarvam.js';
 import { explainPage, LANGS } from './src/explain.js';
 import { checkAnswers } from './src/check.js';
 import { translatePage } from './src/pagetr.js';
+import { askQuestion } from './src/ask.js';
 
 loadEnv();
 const PORT = Number(process.env.PORT || 5180);
@@ -17,6 +18,7 @@ mkdirSync(CACHE, { recursive: true });
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const MAX_UPLOAD = 12 * 1024 * 1024;
 const jobs = new Map();
+const chats = new Map(); // sid -> recent turns about one page (memory only)
 
 const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
 
@@ -87,6 +89,34 @@ const server = http.createServer(async (req, res) => {
       const src = /^[a-f0-9]{24}$/.test(ws) ? join(CACHE, `explain-${ws}.json`) : null;
       if (!src || !existsSync(src)) return send(res, 404, { error: 'Take the photo again first.' });
       return send(res, 202, { id: startTextJob(`translate-${ws}-${lang}`, () => translatePage(JSON.parse(readFileSync(src, 'utf8')).page || '', { lang })) });
+    }
+    // Feature 4: ask by voice (audio body) or by typing (JSON {text}) about a page explained earlier.
+    if (req.method === 'POST' && url.pathname === '/api/ask') {
+      const ws = url.searchParams.get('ws') || '';
+      const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
+      const sid = /^[\w-]{8,64}$/.test(url.searchParams.get('sid') || '') ? url.searchParams.get('sid') : null;
+      const src = /^[a-f0-9]{24}$/.test(ws) ? join(CACHE, `explain-${ws}.json`) : null;
+      if (!src || !existsSync(src)) return send(res, 404, { error: 'Take a photo of the page first.' });
+      const ct = String(req.headers['content-type'] || '');
+      const raw = await body(req);
+      let audio = null, text = null;
+      if (/^audio\//.test(ct) && process.env.DEBUG_AUDIO) writeFileSync(join(CACHE, 'last-ask.' + (ct.includes('mp4') ? 'm4a' : ct.includes('ogg') ? 'ogg' : 'webm')), raw);
+      if (/^audio\//.test(ct)) { if (raw.length < 800) return send(res, 400, { error: 'That was too short. Hold the button while you speak.' }); audio = raw; }
+      else { try { text = String(JSON.parse(raw.toString('utf8')).text || '').slice(0, 500).trim(); } catch {} if (!text) return send(res, 400, { error: 'Type or say a question.' }); }
+      const lesson = JSON.parse(readFileSync(src, 'utf8'));
+      const key = sid ? `${sid}|${ws}` : null;
+      const history = (key && chats.get(key)) || [];
+      const id = randomUUID();
+      const job = { stage: 'listening', started: Date.now() };
+      jobs.set(id, job);
+      setTimeout(() => jobs.delete(id), 10 * 60 * 1000).unref();
+      askQuestion({ audio, mime: ct.split(';')[0], text, lesson, lang, history, stage: (x) => { job.stage = x; } })
+        .then((result) => {
+          if (key && result.reply) { chats.set(key, [...history, { role: 'user', content: result.heard }, { role: 'assistant', content: result.reply }].slice(-8)); setTimeout(() => chats.delete(key), 60 * 60 * 1000).unref(); }
+          Object.assign(job, { stage: 'done', result }); console.log('[ask] done', result.timings);
+        })
+        .catch((e) => { Object.assign(job, { stage: 'error', error: friendly(e) }); console.log('[ask] error', e.status || '', e.message); });
+      return send(res, 202, { id });
     }
     if (req.method === 'GET' && url.pathname.startsWith('/api/job/')) {
       const job = jobs.get(url.pathname.slice(9));

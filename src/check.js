@@ -169,5 +169,6 @@ export async function checkAnswers(image, { mime = 'image/jpeg', lang = 'kn-IN',
 
   const final = results.map((r, i) => ({ ...r, n: /^[\w.()-]{1,6}$/.test(String(r.n).trim()) ? String(r.n).trim() : String(i + 1), feedback: fbFor.get(r) || null }));
   const right = final.filter((r) => r.status === 'right').length;
-  return { kind: 'answer_sheet', lang, page: parsed.markdown, items: final, right, of: final.length, unsureBelow: UNSURE_BELOW, timings };
+  const written = final.filter((r) => r.child_answer && r.child_answer.trim() && r.child_answer !== 'drawing').length;
+  return { kind: 'answer_sheet', lang, page: parsed.markdown, items: written ? final : [], right, of: written ? final.length : 0, noAnswers: !written, unsureBelow: UNSURE_BELOW, timings };
 }

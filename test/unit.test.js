@@ -84,3 +84,10 @@ test('markdown renderer keeps structure and escapes HTML', () => {
   assert.doesNotMatch(h, /<img/);
   assert.match(h, /<p>Text<\/p>/);
 });
+
+import { looksClean } from '../src/ask.js';
+test('garbled transliteration is not shown', () => {
+  assert.equal(looksClean('ye numerator kya hota hai?', 'ये न्यूमरेटर क्या होता है?'), true);
+  assert.equal(looksClean('numerator na artham enti?', 'హ్యాష్ట్యాగ్ #ఎన్.యు.ఎమ్.ఈ.ఆర్.ఏ.ఈ.టి.ఏ అంటే ఏమిటి?'), false);
+  assert.equal(looksClean('idu yaake?', null), false);
+});

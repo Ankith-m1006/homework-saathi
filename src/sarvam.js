@@ -138,7 +138,12 @@ export async function chat({ messages, model = MODELS.chat, schema, maxTokens = 
 }
 
 // ---------- Bulbul v4 ----------
-export const VOICES = { 'kn-IN': 'suchitra_kn_narration' };
+// One warm explainer voice per language (bulbul:v4-flash speaker names from the docs). Odia speakers are *_or_*.
+export const VOICES = {
+  'kn-IN': 'suchitra_kn_narration', 'hi-IN': 'aparna_hi_customer', 'ta-IN': 'meenakshi_ta_narration', 'te-IN': 'kavitha_te_narration',
+  'ml-IN': 'nimisha_ml_companion', 'mr-IN': 'neha_mr_narration', 'bn-IN': 'roopa_bn_conversational', 'gu-IN': 'pooja_gu_conversational',
+  'pa-IN': 'harpreet_pa_narration', 'od-IN': 'jyotirmayee_or_edtech', 'en-IN': 'aparna_en_edtech',
+};
 export async function speak(text, { language = 'kn-IN', speaker, pace = 0.95 } = {}) {
   const r = await call('/text-to-speech', {
     json: { text: text.slice(0, 2500), language_code: language, model: MODELS.tts, speaker: speaker || VOICES[language], pace, output_audio_codec: 'mp3', enable_preprocessing: true },
@@ -217,4 +222,17 @@ export async function translateDocument(text, { filename = 'page.md', target = '
   }
   const r = await fetch(ex.download_url, { signal: AbortSignal.timeout(30000) });
   return { jobId: job.job_id, text: await r.text(), ms: Date.now() - t0 };
+}
+
+// ---------- Saaras v4 speech-to-text ----------
+// mode codemix: Kannada words in Kannada script, English school words stay English. keyterms: the page's own words.
+export async function listen(audio, { mime = 'audio/webm', language = 'unknown', mode = 'codemix', keyterms = [] } = {}) {
+  const f = new FormData();
+  f.append('file', new Blob([audio], { type: mime }), mime.includes('wav') ? 'ask.wav' : mime.includes('mp4') ? 'ask.m4a' : mime.includes('ogg') ? 'ask.ogg' : 'ask.webm');
+  f.append('model', MODELS.stt);
+  f.append('mode', mode);
+  f.append('language_code', language);
+  const terms = [...new Set(keyterms.map((k) => String(k).trim()).filter(Boolean))].slice(0, 50).map((k) => k.slice(0, 64));
+  if (terms.length) f.append('keyterms', JSON.stringify(terms));
+  return call('/speech-to-text', { form: f, timeout: 60000 });
 }
