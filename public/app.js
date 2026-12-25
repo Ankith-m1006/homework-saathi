@@ -21,7 +21,7 @@ function dress(root = document) {
 }
 
 // ---------- views ----------
-const views = ['home', 'work', 'lesson'];
+const views = ['home', 'work', 'lesson', 'check'];
 function show(v) { views.forEach((x) => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v !== 'lesson') stopAudio(); }
 document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { renderHome(); show('home'); }));
 
@@ -39,8 +39,8 @@ function renderHome() {
   $('diary').innerHTML = diary.slice(0, 6).map((e, i) => `<button class="hw" type="button" data-i="${i}" style="width:100%;border:none;font:inherit;text-align:left;cursor:pointer">
       <span class="crop em" aria-hidden="true"><img class="mot" src="assets/${CROPS[i % CROPS.length]}" alt=""></span>
       <div><div class="t">${esc(e.subject)} · ${esc(e.topic_en)}</div><div class="m">${esc(when(e.at))} · ${esc(kindLabel(e.kind))}</div></div>
-      <span class="badge inf">Explained</span></button>`).join('');
-  $('diary').querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => openLesson(diary[Number(b.dataset.i)].result)));
+      ${e.kind === 'answer_sheet' ? `<span class="badge ${e.result.right === e.result.of ? 'ok' : 'maybe'}">${e.result.right} of ${e.result.of}</span>` : '<span class="badge inf">Explained</span>'}</button>`).join('');
+  $('diary').querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { const e = diary[Number(b.dataset.i)]; e.kind === 'answer_sheet' ? openCheck(e.result) : openLesson(e.result); }));
   // streak: last 5 days with at least one page
   const days = new Set(diary.map((e) => new Date(e.at).toDateString()));
   const dots = [4, 3, 2, 1, 0].map((k) => { const x = new Date(); x.setDate(x.getDate() - k); return { on: days.has(x.toDateString()), today: k === 0 }; });
@@ -54,6 +54,8 @@ function renderHome() {
 const when = (t) => { const d = new Date(t); const today = new Date().toDateString() === d.toDateString(); return today ? 'Today ' + d.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en', { day: 'numeric', month: 'short' }); };
 const kindLabel = (k) => ({ textbook: 'Textbook page', worksheet: 'Worksheet', answer_sheet: 'Answer sheet', other: 'Photo' })[k] || 'Page';
 
+$('t-check').addEventListener('click', () => $('file-check').click());
+$('file-check').addEventListener('change', (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(f, 'check'); });
 document.querySelectorAll('[data-soon]').forEach((b) => b.addEventListener('click', () => { b.querySelector('.sub').textContent = 'Coming in the next build'; }));
 
 // ---------- photo flow ----------
@@ -74,22 +76,24 @@ async function shrink(file, max = 2000) {
   return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
 }
 
-async function run(file) {
+async function run(file, flow = 'explain') {
   show('work');
   $('w-err').hidden = true;
   $('w-thumb').src = URL.createObjectURL(file);
-  setStage('reading');
+  $('steps').querySelectorAll('li[data-flow]').forEach((li) => { li.hidden = li.dataset.flow !== flow; });
+  setStage('reading', flow);
   try {
     const blob = await shrink(file).catch(() => file);
-    const r = await fetch(`/api/explain?lang=${encodeURIComponent(lang.value)}`, { method: 'POST', headers: { 'content-type': blob.type || 'image/jpeg' }, body: blob });
+    const ws = flow === 'check' ? (store.get('diary', []).find((d) => d.kind !== 'answer_sheet' && d.result?.pageId)?.result.pageId || '') : '';
+    const r = await fetch(`/api/${flow}?lang=${encodeURIComponent(lang.value)}${ws ? '&ws=' + ws : ''}`, { method: 'POST', headers: { 'content-type': blob.type || 'image/jpeg' }, body: blob });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Upload failed');
     for (;;) {
       await new Promise((ok) => setTimeout(ok, 900));
       const s = await (await fetch(`/api/job/${j.id}`)).json();
       if (s.stage === 'error') throw new Error(s.error);
-      if (s.stage === 'done') { save(s.result); return openLesson(s.result); }
-      setStage(s.stage);
+      if (s.stage === 'done') { save(s.result); return flow === 'check' ? openCheck(s.result) : openLesson(s.result); }
+      setStage(s.stage, flow);
     }
   } catch (err) {
     $('w-err').textContent = err.message;
@@ -97,17 +101,20 @@ async function run(file) {
   }
 }
 
-function setStage(stage) {
-  const order = ['reading', 'explaining', 'voicing'];
+function setStage(stage, flow = 'explain') {
+  const order = flow === 'check' ? ['reading', 'matching', 'judging', 'explaining'] : ['reading', 'explaining', 'voicing'];
   const at = order.indexOf(stage);
-  $('steps').querySelectorAll('li').forEach((li, i) => { li.className = i < at ? 'done' : i === at ? 'now' : ''; });
+  $('steps').querySelectorAll('li:not([hidden])').forEach((li) => { const i = order.indexOf(li.dataset.s); li.className = i < at ? 'done' : i === at ? 'now' : ''; });
 }
 
 function save(result) {
   const diary = store.get('diary', []);
   // keep text only (no audio, no photo) so the diary stays small and private
   const slim = { ...result, audio: undefined };
-  diary.unshift({ at: Date.now(), subject: result.subject, topic_en: result.topic_en, kind: result.kind, result: slim });
+  const entry = result.kind === 'answer_sheet'
+    ? { at: Date.now(), subject: 'Answers', topic_en: `${result.right} of ${result.of} right`, kind: 'answer_sheet', result: slim }
+    : { at: Date.now(), subject: result.subject, topic_en: result.topic_en, kind: result.kind, result: slim };
+  diary.unshift(entry);
   store.set('diary', diary.slice(0, 60));
 }
 
@@ -148,4 +155,30 @@ document.querySelectorAll('.wave').forEach((w) => {
 
 dress();
 renderHome();
-window.saathi = { openLesson }; // handy for testing the lesson view
+// ---------- answers ----------
+const BADGE = { right: ['ok', 'Right'], wrong: ['no', 'Wrong'], unsure: ['maybe', 'Unsure'], look: ['inf', 'You look'] };
+function openCheck(r) {
+  const pct = r.of ? Math.round((r.right / r.of) * 100) : 0;
+  $('c-ring').style.background = `conic-gradient(var(--green-600) 0 ${pct}%,var(--grey-200) ${pct}% 100%)`;
+  $('c-score').textContent = `${r.right}/${r.of}`;
+  $('c-line').textContent = `${r.of} ರಲ್ಲಿ ${r.right} ಸರಿ`;
+  $('c-sub').textContent = r.of ? "Read from your child's handwriting and checked one by one." : 'No answers found on this photo. Try again with the whole page.';
+  $('c-qs').innerHTML = r.items.map((it) => {
+    const [cls, word] = BADGE[it.status] || BADGE.unsure;
+    const flag = it.status === 'wrong' ? ' flag' : it.status === 'unsure' ? ' unsure' : '';
+    const conf = Math.round((it.confidence || 0) * 100);
+    let extra = '';
+    if (it.status === 'wrong' && it.feedback) extra = `<span class="kn">${esc(it.feedback.what_went_wrong_local)}</span><span class="sub">${esc(it.feedback.what_went_wrong_en)}</span>`;
+    if (it.status === 'unsure') extra = `<span class="kn">ಖಚಿತವಿಲ್ಲ. ನೀವೇ ಒಮ್ಮೆ ನೋಡಿ</span><span class="sub">Not sure. Please check this one yourself.</span><span class="conf"><i style="background:linear-gradient(90deg,var(--yellow-700) ${conf}%,var(--grey-200) ${conf}%)"></i>confidence ${conf}%</span>`;
+    if (it.status === 'look') extra = '<span class="sub">A drawing: please look at it yourself.</span>';
+    return `<div class="q${flag}"><span class="num">Q${esc(String(it.n).replace(/^q/i, ''))}</span><span class="what">${esc(it.question)}<span class="sub">Wrote: ${esc(it.child_answer || '(blank)')}</span>${extra}</span><span class="badge ${cls}">${word}</span></div>`;
+  }).join('');
+  const w = r.items.find((it) => it.status === 'wrong' && it.feedback);
+  $('c-ask').hidden = !w;
+  if (w) { $('c-ask-t').textContent = `Ask your child about Q${String(w.n).replace(/^q/i, '')}`; $('c-ask-k').textContent = w.feedback.ask_local; $('c-ask-e').textContent = w.feedback.ask_en; }
+  $('c-page').textContent = r.page || '';
+  $('c-meta').textContent = r.timings ? `Photo to result: ${((r.timings.feedback || 0) / 1000).toFixed(1)} s · below ${Math.round(r.unsureBelow * 100)}% confidence we ask you to check` : '';
+  show('check');
+}
+
+window.saathi = { openLesson, openCheck }; // handy for testing the lesson view

@@ -26,8 +26,8 @@ export const EXPLAIN_SCHEMA = {
       terms: {
         type: 'array',
         items: {
-          type: 'object', additionalProperties: false, required: ['en', 'meaning_local'],
-          properties: { en: { type: 'string' }, meaning_local: { type: 'string' } },
+          type: 'object', additionalProperties: false, required: ['en', 'script', 'meaning_local'],
+          properties: { en: { type: 'string' }, script: { type: 'string' }, meaning_local: { type: 'string' } },
         },
       },
     },
@@ -45,10 +45,10 @@ Rules:
 - Use ONLY what is on the page below. If the page is unclear, say so plainly.
 - Write in simple, spoken ${L}, the way a friendly neighbour who is a teacher would talk. Short sentences.
 - Keep English school words (like "numerator") in English inside the ${L} sentence when parents usually hear them that way.
-- glance: exactly 3 short ${L} lines: what the page is about, the key idea, how to check the child understood.
+- glance: exactly 3 short lines, all in ${L}: (1) what this page is about, (2) the one main idea in plain words, (3) how the parent can tell the child has understood. Do not write the words "key idea".
 - spoken: 3 to 5 ${L} sentences (under 600 characters) to be read aloud. No lists, no symbols that sound odd when read.
-- ask_child: ONE guiding question the parent can ask the child, using everyday things at home (roti, coins, a cup of water). Give it in ${L} and in English.
-- terms: up to 6 English school words from the page a parent might not know, each with a short ${L} meaning.
+- ask_child: ONE open guiding question the parent can ask the child, using everyday things at home (roti, coins, a cup of water). It must need the child to think or count, not a yes/no answer, and must not give away a homework answer. Give it in ${L} and in English.
+- terms: up to 6 DIFFERENT English school words from the page a parent might not know (no repeats). script: how the English word sounds, written in ${L} script (numerator -> ನ್ಯೂಮರೇಟರ್ in Kannada). meaning_local: a short ${L} meaning.
 - topic_local: the topic name in ${L}. topic_en: the topic in English.`,
     },
     { role: 'user', content: `This photo was sorted as: ${kind}.\n\nPage text (read by OCR):\n"""\n${pageText.slice(0, 12000)}\n"""` },
@@ -77,11 +77,17 @@ export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', 
   stage('voicing');
   const [voice, terms] = await Promise.all([
     sarvam.speak(data.spoken, { language: lang }),
-    Promise.all((data.terms || []).slice(0, 6).map(async (t) => ({ ...t, script: await sarvam.transliterate(t.en, lang).catch(() => '') }))),
+    dedupeTerms(data.terms),
   ]);
   mark('voice');
 
   return { kind, classify: sortedBy, page: parsed.markdown, lang, ...data, terms, audio: voice.audio.toString('base64'), audioType: voice.type, usage, timings };
+}
+
+// The model sometimes repeats a word; keep the first of each.
+export function dedupeTerms(terms = []) {
+  const seen = new Set();
+  return terms.filter((t) => { const k = t.en.trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
 }
 
 // Classify output shape is not documented in detail; accept the common forms.

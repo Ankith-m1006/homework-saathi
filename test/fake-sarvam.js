@@ -21,7 +21,7 @@ export const PAGE_MD = `# Chapter 4: Fractions\n\nClass 4 · Mathematics · Work
 export const ANSWERS_MD = `1) 1\n2) [drawing]\n3) 2\n4) 8\n5) 1/? \n`;
 
 const CHAT = {
-  explanation: { subject: 'Maths', topic_en: 'Fractions', topic_local: 'ಭಿನ್ನರಾಶಿಗಳು', glance: ['ಈ ಪುಟ ಭಿನ್ನರಾಶಿಗಳ ಬಗ್ಗೆ.', 'ಮೇಲಿನ ಸಂಖ್ಯೆ numerator, ಕೆಳಗಿನದು denominator.', 'ರೊಟ್ಟಿ ಹಂಚಿ ಮಗುವನ್ನು ಕೇಳಿ.'], spoken: 'ಈ ಪುಟ ಭಿನ್ನರಾಶಿಗಳ ಬಗ್ಗೆ. ಒಂದು ವಸ್ತುವಿನ ಭಾಗವೇ ಭಿನ್ನರಾಶಿ.', ask_child: { local: 'ಒಂದು ರೊಟ್ಟಿಯನ್ನು 4 ಭಾಗ ಮಾಡಿ 1 ತಿಂದರೆ ಎಷ್ಟು ತಿಂದೆ?', en: 'If you cut a roti into 4 and eat 1, how much did you eat?' }, terms: [{ en: 'Numerator', meaning_local: 'ಅಂಶ' }, { en: 'Denominator', meaning_local: 'ಛೇದ' }] },
+  explanation: { subject: 'Maths', topic_en: 'Fractions', topic_local: 'ಭಿನ್ನರಾಶಿಗಳು', glance: ['ಈ ಪುಟ ಭಿನ್ನರಾಶಿಗಳ ಬಗ್ಗೆ.', 'ಮೇಲಿನ ಸಂಖ್ಯೆ numerator, ಕೆಳಗಿನದು denominator.', 'ರೊಟ್ಟಿ ಹಂಚಿ ಮಗುವನ್ನು ಕೇಳಿ.'], spoken: 'ಈ ಪುಟ ಭಿನ್ನರಾಶಿಗಳ ಬಗ್ಗೆ. ಒಂದು ವಸ್ತುವಿನ ಭಾಗವೇ ಭಿನ್ನರಾಶಿ.', ask_child: { local: 'ಒಂದು ರೊಟ್ಟಿಯನ್ನು 4 ಭಾಗ ಮಾಡಿ 1 ತಿಂದರೆ ಎಷ್ಟು ತಿಂದೆ?', en: 'If you cut a roti into 4 and eat 1, how much did you eat?' }, terms: [{ en: 'Numerator', script: 'ನ್ಯೂಮರೇಟರ್', meaning_local: 'ಅಂಶ' }, { en: 'Denominator', script: 'ಡಿನಾಮಿನೇಟರ್', meaning_local: 'ಛೇದ' }, { en: 'numerator', script: 'x', meaning_local: 'x' }] },
   answer_pairs: { items: [
     { n: '1', question: '1/2 + 1/2', child_answer: '1', expected: '1', legible: true },
     { n: '2', question: 'Shade 3/4 of the circle', child_answer: 'drawing', expected: 'drawing', legible: true },
@@ -29,7 +29,7 @@ const CHAT = {
     { n: '4', question: 'What is half of 6?', child_answer: '8', expected: '3', legible: true },
     { n: '5', question: 'Which is bigger, 1/3 or 1/5?', child_answer: '1/?', expected: '1/3', legible: false },
   ] },
-  feedback: { items: [{ n: '4', what_went_wrong_local: 'ಭಾಗಿಸುವ ಬದಲು ಕೂಡಿಸಿದ್ದಾರೆ.', what_went_wrong_en: 'Added instead of dividing.', ask_local: '6 ರೊಟ್ಟಿಯ ಅರ್ಧ ಎಷ್ಟು? ಎಣಿಸಿ ತೋರಿಸು.', ask_en: 'What is half of 6 rotis? Count and show me.' }] },
+  feedback: { items: [{ n: 'w0', what_went_wrong: 'Half of 6 must be smaller than 6, but 8 is bigger.', ask: 'Share 6 rotis between 2 people. How many does each get?' }] },
 };
 const PRISM = [['right', 0.97], ['right', 0.9], ['right', 0.96], ['wrong', 0.93], ['unreadable', 0.54]];
 
@@ -70,7 +70,10 @@ export function fakeSarvam() {
       if (p === '/v2/systemone') {
         const b = JSON.parse(body);
         const answers = {};
-        Object.keys(b.questions).forEach((k, i) => { const [choice, confidence] = PRISM[i % PRISM.length]; answers[k] = { type: 'choice', choice, confidence, probabilities: { [choice]: confidence } }; });
+        Object.keys(b.questions).forEach((k, i) => {
+          if (b.questions[k].type === 'noul') { answers[k] = { type: 'noul', noul: 0.08 }; return; }
+          const [choice, confidence] = PRISM[i % PRISM.length]; answers[k] = { type: 'choice', choice, confidence, probabilities: { [choice]: confidence } };
+        });
         return json(200, { model: 'sarvam-prism', answers, usage: { input_tokens: 400, output_tokens: 0 } });
       }
       if (p === '/text-to-speech') return json(200, { request_id: 't1', audios: [WAV.toString('base64')] });

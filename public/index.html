@@ -36,8 +36,9 @@
         <span><span class="kn">ಇಂದಿನ ಹೋಮ್‌ವರ್ಕ್ ಫೋಟೋ ತೆಗೆಯಿರಿ</span><small>Take a photo of today's homework</small><span class="go">Open camera</span></span>
       </button>
       <input type="file" id="file" accept="image/jpeg,image/png" capture="environment" hidden>
+      <input type="file" id="file-check" accept="image/jpeg,image/png" capture="environment" hidden>
       <div class="acts">
-        <button class="act" type="button" id="t-check" data-soon><span class="gtile f-or"></span><span class="kn">ಉತ್ತರ ಪರಿಶೀಲಿಸಿ</span><span class="sub">Check answers · soon</span></button>
+        <button class="act" type="button" id="t-check"><span class="gtile f-or"></span><span class="kn">ಉತ್ತರ ಪರಿಶೀಲಿಸಿ</span><span class="sub">Check answers</span></button>
         <button class="act" type="button" id="t-ask" data-soon><span class="gtile f-gr"></span><span class="kn">ಪ್ರಶ್ನೆ ಕೇಳಿ</span><span class="sub">Ask by voice · soon</span></button>
       </div>
       <div class="streak" id="streak" hidden><div class="dots" id="dots"></div><span id="streak-t"></span></div>
@@ -56,11 +57,23 @@
       <span class="gtile f-sky"></span>
       <ol class="steps" id="steps">
         <li data-s="reading"><i></i><span><span class="kn">ಪುಟ ಓದುತ್ತಿದೆ</span><small>Sarvam Vision · parse + classify</small></span></li>
+        <li data-s="matching" data-flow="check"><i></i><span><span class="kn">ಪ್ರಶ್ನೆ–ಉತ್ತರ ಜೋಡಿಸುತ್ತಿದೆ</span><small>Sarvam 105B</small></span></li>
+        <li data-s="judging" data-flow="check"><i></i><span><span class="kn">ಸರಿ/ತಪ್ಪು ನೋಡುತ್ತಿದೆ</span><small>Sarvam Prism · confidence</small></span></li>
         <li data-s="explaining"><i></i><span><span class="kn">ನಿಮಗಾಗಿ ವಿವರಿಸುತ್ತಿದೆ</span><small>Sarvam 105B</small></span></li>
-        <li data-s="voicing"><i></i><span><span class="kn">ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ</span><small>Bulbul v4 · transliteration</small></span></li>
+        <li data-s="voicing" data-flow="explain"><i></i><span><span class="kn">ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ</span><small>Bulbul v4 · transliteration</small></span></li>
       </ol>
       <div class="err" id="w-err" hidden></div>
     </div>
+  </section>
+
+  <!-- Answers -->
+  <section class="screen" id="v-check" hidden>
+    <div class="bar"><span class="ttl"><button class="back" type="button" data-home aria-label="Back">‹</button>Answers</span><span class="chip" id="c-chip">Answer sheet</span></div>
+    <div class="score"><span class="ring" id="c-ring" aria-hidden="true"><b id="c-score"></b></span><div><div class="kn" id="c-line"></div><p class="sub" id="c-sub"></p></div></div>
+    <div class="qs" id="c-qs"></div>
+    <div class="ask" id="c-ask" hidden><span class="mini" id="c-ask-t"></span><span class="kn" id="c-ask-k"></span><span class="sub" id="c-ask-e"></span></div>
+    <details class="raw"><summary>What Sarvam Vision read from the handwriting</summary><pre id="c-page"></pre><p class="sub" id="c-meta"></p></details>
+    <p class="foot-note">Powered by Sarvam AI</p>
   </section>
 
   <!-- Lesson -->

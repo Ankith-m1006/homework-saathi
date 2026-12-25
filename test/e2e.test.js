@@ -40,12 +40,13 @@ test('feature 1: photo -> Vision -> 105B -> transliteration -> Bulbul', async ()
   assert.match(result.page, /half of 6/);
   assert.equal(result.glance.length, 3);
   assert.equal(result.terms[0].script, 'ನ್ಯೂಮರೇಟರ್');
+  assert.equal(result.terms.length, 2);
   assert.equal(result.audioType, 'audio/wav');
   assert.ok(result.audio.length > 10);
   assert.match(result.pageId, /^[a-f0-9]{24}$/);
   pageId = result.pageId;
   const sent = calls.map((c) => c.path);
-  for (const p of ['/doc-ai/v1/job/parse', '/doc-ai/v1/job/classify', '/v2/chat/completions', '/text-to-speech', '/transliterate']) assert.ok(sent.includes(p), p);
+  for (const p of ['/doc-ai/v1/job/parse', '/doc-ai/v1/job/classify', '/v2/chat/completions', '/text-to-speech']) assert.ok(sent.includes(p), p);
   const classify = calls.find((c) => c.path === '/doc-ai/v1/job/classify');
   assert.match(classify.body, /name="request"/);
   assert.match(classify.body, /"categories"/);
@@ -71,8 +72,11 @@ test('feature 3: answers -> handwriting parse -> pairs -> Prism -> feedback', as
   const st = Object.fromEntries(result.items.map((i) => [i.n, i.status]));
   assert.deepEqual(st, { 1: 'right', 2: 'look', 3: 'right', 4: 'wrong', 5: 'unsure' });
   assert.equal(result.right, 2);
-  assert.match(result.items.find((i) => i.n === '4').feedback.ask_en, /half of 6/);
-  const prism = JSON.parse(calls.find((c) => c.path === '/v2/systemone').body);
+  const fb = result.items.find((i) => i.n === '4').feedback;
+  assert.match(fb.ask_en, /6 rotis/);
+  assert.match(fb.ask_local, /^\[kn\]/); // went through Sarvam Translate
+  assert.ok(calls.some((c) => c.path === '/v2/systemone' && c.body.includes('"noul"')), 'Prism give-away check ran');
+  const prism = JSON.parse(calls.find((c) => c.path === '/v2/systemone' && c.body.includes('choice')).body);
   assert.equal(prism.model, 'sarvam-prism');
   assert.equal(Object.keys(prism.questions).length, 5);
 });

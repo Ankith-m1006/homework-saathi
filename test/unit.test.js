@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzip } from '../src/sarvam.js';
-import { pickKind, explainPrompt, EXPLAIN_SCHEMA } from '../src/explain.js';
+import { pickKind, explainPrompt, EXPLAIN_SCHEMA, dedupeTerms } from '../src/explain.js';
 
 test('unzip reads stored and deflated entries', () => {
   const d = mkdtempSync(join(tmpdir(), 'hs-'));
@@ -45,7 +45,7 @@ test('schema is strict: every property required, no extras', () => {
   walk(EXPLAIN_SCHEMA.schema);
 });
 
-import { finalStatus, pairsPrompt, PAIRS_SCHEMA, FEEDBACK_SCHEMA, UNSURE_BELOW } from '../src/check.js';
+import { finalStatus, pairsLookReal, pairsPrompt, PAIRS_SCHEMA, FEEDBACK_SCHEMA, UNSURE_BELOW } from '../src/check.js';
 test('low Prism confidence becomes "unsure", drawings go to the parent', () => {
   assert.equal(finalStatus({ verdict: 'wrong', confidence: 0.93, expected: '3' }), 'wrong');
   assert.equal(finalStatus({ verdict: 'right', confidence: UNSURE_BELOW - 0.01, expected: '3' }), 'unsure');
@@ -61,4 +61,16 @@ test('check schemas are strict', () => {
     assert.equal(it.additionalProperties, false);
     assert.deepEqual([...it.required].sort(), Object.keys(it.properties).sort());
   }
+});
+
+test('school words are not repeated', () => {
+  const t = dedupeTerms([{ en: 'numerator' }, { en: 'Denominator' }, { en: 'Numerator ' }, { en: 'denominator' }, { en: 'half' }]);
+  assert.deepEqual(t.map((x) => x.en.trim().toLowerCase()), ['numerator', 'denominator', 'half']);
+});
+
+test('pairing output must be grounded in what the child wrote', () => {
+  const ocr = '1) 1/2 + 1/2 = 1\n4) half of 6 = 8';
+  assert.equal(pairsLookReal([{ n: '1', child_answer: '1', expected: '1' }, { n: '4', child_answer: '8', expected: '3' }], ocr), true);
+  assert.equal(pairsLookReal([{ n: '1', child_answer: '', expected: '' }, { n: 'Q4', child_answer: '', expected: '' }], ocr), false);
+  assert.equal(pairsLookReal([], ocr), false);
 });
