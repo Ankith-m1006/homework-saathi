@@ -51,7 +51,7 @@ export const FEEDBACK_SCHEMA = {
 export const FEEDBACK_SYSTEM = `You help a parent help their child fix homework mistakes. Write plain, simple English (it is translated for the parent).
 Return one item per wrong answer, with n copied exactly from the input. right_answer_for_you_only is for you, so the hint leads the child TOWARD it; never write it.
 what_went_wrong: one short sentence on why the child's answer does not fit, without giving the right answer. Name a cause ONLY when the child's answer clearly shows it; never invent working the child did not write.
-ask: ONE guiding question that leads the child to find the mistake, using things at home (rotis, coins, cups). It needs thinking or counting, not yes/no, and it must not contain the right answer.
+ask: ONE guiding question that leads the child to find the mistake. For small-number maths, use real things at home (rotis, coins, cups). For big numbers use place value (hundreds, tens). For English or language questions use a short example sentence instead of objects. It needs thinking, not yes/no, and it must not contain the right answer, not even as one of two choices.
 Never state, hint at, or confirm the correct answer anywhere. For questions that choose between options ("which is bigger, A or B?"), never say which option is right, bigger or smaller; ask the child to compare them with real things instead.`;
 
 export function pairsPrompt(answersText, worksheetText) {
@@ -132,6 +132,8 @@ export function namesTheAnswer({ question, expected, hint }) {
   const choice = /\b(which|bigger|smaller|greater|larger|more|less)\b/i.test(question);
   if (choice && new RegExp(`${esc}\\s+(is|are)\\s+(the\\s+)?(bigger|larger|greater|smaller|less|more|right|correct)`).test(h)) return true;
   if (choice && new RegExp(`(bigger|larger|greater|smaller|correct)\\s+(one\\s+)?(is|was)\\s+${esc}\\b`).test(h)) return true;
+  // a word answer that is not in the question but appears in the hint, e.g. "would you say childs or children?"
+  if (/[a-z]{3,}/.test(e) && !/^\d/.test(e) && !new RegExp(`\\b${esc}\\b`).test(question.toLowerCase()) && new RegExp(`\\b${esc}\\b`).test(h)) return true;
   // a number answer that is not in the question and appears in the hint, e.g. "half of 6 is 3"
   if (/^\d+(\.\d+)?$/.test(e) && !new RegExp(`\\b${esc}\\b`).test(question.toLowerCase()) && new RegExp(`\\b${esc}\\b`).test(h)) return true;
   return false;
@@ -236,10 +238,13 @@ export async function checkAnswers(image, { mime = 'image/jpeg', lang = 'kn-IN',
       got.forEach(([i, f], k) => { if (!leaks[k] && leads[k] && f.ask?.trim() && f.what_went_wrong?.trim()) fbFor.set(wrong[i], f); });
       todo = todo.filter((i) => !fbFor.has(wrong[i]));
     }
+    // A wrong answer whose hints were all rejected still gets a safe, generic prompt for the parent.
+    const GENERIC = { what_went_wrong: 'This answer does not look right.', ask: 'Ask your child: how did you get this answer? Can you show me, step by step?' };
+    for (const r of wrong) if (!fbFor.has(r)) fbFor.set(r, { ...GENERIC, generic: true });
     // Into the parent's language with Sarvam Translate.
     await Promise.all([...fbFor.entries()].map(async ([r, f]) => {
       const [w, q] = lang.startsWith('en') ? [f.what_went_wrong, f.ask] : await Promise.all([sarvam.translate(f.what_went_wrong, lang), sarvam.translate(f.ask, lang)]);
-      fbFor.set(r, { what_went_wrong_en: f.what_went_wrong, ask_en: f.ask, what_went_wrong_local: w, ask_local: q });
+      fbFor.set(r, { what_went_wrong_en: f.what_went_wrong, ask_en: f.ask, what_went_wrong_local: w, ask_local: q, generic: Boolean(f.generic) });
     }));
   }
   mark('feedback');

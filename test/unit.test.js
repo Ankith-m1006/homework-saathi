@@ -172,4 +172,6 @@ test('a hint that names the answer is caught', () => {
   assert.equal(namesTheAnswer({ question: q, expected: '1/3', hint: 'Cut one roti into 3 and one into 5. Which piece is bigger?' }), false);
   assert.equal(namesTheAnswer({ question: 'What is half of 6?', expected: '3', hint: 'Share 6 rotis between 2 people: each gets 3.' }), true);
   assert.equal(namesTheAnswer({ question: 'What is half of 6?', expected: '3', hint: 'Share 6 rotis between 2 people. How many does each get?' }), false);
+  assert.equal(namesTheAnswer({ question: 'Write the plural of "child".', expected: 'children', hint: "Would you say '5 childs' or '5 children'?" }), true);
+  assert.equal(namesTheAnswer({ question: 'Write the plural of "child".', expected: 'children', hint: 'We say one book, two books. Is child the same?' }), false);
 });

@@ -12,7 +12,7 @@ Set: `synthetic`. 8 answer sheets, 40 answers. **Synthetic:** printed worksheets
 | Crossed-out answers sent to the parent | 1 of 2 |
 | Rows the app failed to find | 0 |
 | Wrong answers that got a hint | 8 of 8 |
-| Median time per sheet (check + worksheet read, in parallel) | 5.8 s |
+| Median time per sheet (check + worksheet read, in parallel) | 4.9 s |
 
 ## Per sheet
 - **fractions** (Caveat): Q1 right→right, Q2 right→right, Q3 right→right, Q4 wrong→wrong, Q5 right→unsure (read "?")

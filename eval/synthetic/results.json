@@ -1,5 +1,5 @@
 {
- "when": "2026-12-25T04:02:11.189Z",
+ "when": "2026-12-25T04:20:57.722Z",
  "metrics": {
   "sheets": 8,
   "items": 40,
@@ -16,14 +16,14 @@
   "crossed_out_unsure": 1,
   "missing_rows": 0,
   "hints_given": 8,
-  "median_ms": 5814
+  "median_ms": 4929
  },
  "rows": [
   {
    "id": "fractions",
    "subject": "Maths",
    "font": "Caveat",
-   "ms": 5814,
+   "ms": 4929,
    "ocr": {
     "hit": 23,
     "all": 23
@@ -67,7 +67,7 @@
      "read": "1/6",
      "status": "wrong",
      "confidence": 0.96,
-     "hint": "If you have one roti and you cut it into 2 equal pieces, and another roti cut into 6 equal pieces, which piece is larger?"
+     "hint": "Can you compare 1/2 and 1/6 using rotis or coins to see which one is bigger?"
     },
     {
      "n": "5",
@@ -86,7 +86,7 @@
    "id": "multiply",
    "subject": "Maths",
    "font": "Indie Flower",
-   "ms": 5873,
+   "ms": 4276,
    "ocr": {
     "hit": 15,
     "all": 15
@@ -100,7 +100,7 @@
      "read": "48",
      "status": "wrong",
      "confidence": 0.96,
-     "hint": "If you have 6 plates and each plate has 7 rotis, how many rotis do you have in total?"
+     "hint": "If you have 6 rotis and each roti is cut into 7 equal pieces, how many pieces do you have in total? Can you count them one by one?"
     },
     {
      "n": "2",
@@ -149,7 +149,7 @@
    "id": "placevalue",
    "subject": "Maths",
    "font": "Patrick Hand",
-   "ms": 5078,
+   "ms": 5108,
    "ocr": {
     "hit": 34,
     "all": 34
@@ -162,7 +162,7 @@
      "written": "400",
      "read": "400",
      "status": "unsure",
-     "confidence": 0.92,
+     "confidence": 0.91,
      "hint": null
     },
     {
@@ -173,7 +173,7 @@
      "read": "2350",
      "status": "wrong",
      "confidence": 0.93,
-     "hint": "If you have 2,000 rotis and you get 300 more rotis and then 5 more rotis, how many rotis do you have in total?"
+     "hint": "Look at 2000 coins and 300 coins. How many coins do you have in total? Now add 5 more coins. What is the total?"
     },
     {
      "n": "3",
@@ -182,8 +182,8 @@
      "written": "4099",
      "read": "4099",
      "status": "wrong",
-     "confidence": 0.94,
-     "hint": "If you have 4,099 coins and your friend has 4,190 coins, who has more coins?"
+     "confidence": 0.92,
+     "hint": "Take 4099 rotis and 4190 rotis. Which pile of rotis is taller? How can you check by counting?"
     },
     {
      "n": "4",
@@ -202,7 +202,7 @@
      "written": "25",
      "read": "25",
      "status": "right",
-     "confidence": 0.92,
+     "confidence": 0.93,
      "hint": null
     }
    ],
@@ -212,7 +212,7 @@
    "id": "money",
    "subject": "Maths",
    "font": "Kalam",
-   "ms": 3121,
+   "ms": 2943,
    "ocr": {
     "hit": 40,
     "all": 40
@@ -225,7 +225,7 @@
      "written": "Rs 75",
      "read": "Rs 75",
      "status": "right",
-     "confidence": 0.93,
+     "confidence": 0.89,
      "hint": null
     },
     {
@@ -235,7 +235,7 @@
      "written": "Rs 36",
      "read": "Rs 36",
      "status": "right",
-     "confidence": 0.94,
+     "confidence": 0.93,
      "hint": null
     },
     {
@@ -245,7 +245,7 @@
      "written": "Rs 15",
      "read": "Rs 15",
      "status": "right",
-     "confidence": 0.93,
+     "confidence": 0.94,
      "hint": null
     },
     {
@@ -255,7 +255,7 @@
      "written": "(scribbled over)",
      "read": "✗",
      "status": "unsure",
-     "confidence": 0.88,
+     "confidence": 0.92,
      "hint": null
     },
     {
@@ -265,7 +265,7 @@
      "written": "Rs 36",
      "read": "Rs 36",
      "status": "right",
-     "confidence": 0.94,
+     "confidence": 0.93,
      "hint": null
     }
    ],
@@ -275,7 +275,7 @@
    "id": "time",
    "subject": "Maths",
    "font": "Caveat",
-   "ms": 4211,
+   "ms": 4167,
    "ocr": {
     "hit": 38,
     "all": 38
@@ -329,7 +329,7 @@
      "read": "May",
      "status": "wrong",
      "confidence": 0.93,
-     "hint": "If you have 4 rotis and you eat 1, how many are left? If you then add 1 more roti, how many do you have now?"
+     "hint": "If you have a row of cups for each month starting with March, what cup comes right after it before you get to May?"
     }
    ],
    "handwriting": "Name: Riya · Time\n1) 60\n2) ?\n3) 5:00\n4) 24\n5) May"
@@ -338,7 +338,7 @@
    "id": "water",
    "subject": "EVS",
    "font": "Indie Flower",
-   "ms": 5145,
+   "ms": 6500,
    "ocr": {
     "hit": 36,
     "all": 36
@@ -362,7 +362,7 @@
      "read": "hot",
      "status": "wrong",
      "confidence": 0.95,
-     "hint": "If you leave a cup of water outside on a very cold night, will the water turn into ice or stay liquid?"
+     "hint": "How would you feel if you touched a cup of water that has been in the freezer for a long time?"
     },
     {
      "n": "3",
@@ -381,7 +381,7 @@
      "written": "rain",
      "read": "rain",
      "status": "right",
-     "confidence": 0.93,
+     "confidence": 0.94,
      "hint": null
     },
     {
@@ -401,7 +401,7 @@
    "id": "nouns",
    "subject": "English",
    "font": "Patrick Hand",
-   "ms": 18596,
+   "ms": 9761,
    "ocr": {
     "hit": 33,
     "all": 33
@@ -415,7 +415,7 @@
      "read": "childs",
      "status": "wrong",
      "confidence": 0.84,
-     "hint": "If you have one roti and you get one more roti, do you say one roti or two rotis? How would you write the word for more than one child?"
+     "hint": "If you have 5 rotis and you want to talk about more than one, how would you say it? Would you say '5 childs' or '5 children'? Think about how we say more than one roti."
     },
     {
      "n": "2",
@@ -434,7 +434,7 @@
      "written": "boxes",
      "read": "boxes",
      "status": "right",
-     "confidence": 0.94,
+     "confidence": 0.95,
      "hint": null
     },
     {
@@ -444,8 +444,8 @@
      "written": "happy",
      "read": "happy",
      "status": "wrong",
-     "confidence": 0.95,
-     "hint": "If you have a cup and you put a coin inside it, is the cup a name of a thing you can hold, or is it just how you feel about the thing?"
+     "confidence": 0.94,
+     "hint": "Can you put a happy on a table or in a cup?"
     },
     {
      "n": "5",
@@ -464,7 +464,7 @@
    "id": "opposites",
    "subject": "English",
    "font": "Kalam",
-   "ms": 17958,
+   "ms": 3108,
    "ocr": {
     "hit": 15,
     "all": 15
@@ -517,7 +517,7 @@
      "written": "sad",
      "read": "sad",
      "status": "right",
-     "confidence": 0.94,
+     "confidence": 0.93,
      "hint": null
     }
    ],
