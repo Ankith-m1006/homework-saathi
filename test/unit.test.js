@@ -153,3 +153,14 @@ test('an explanation whose school words are not on the page is not grounded', ()
   assert.equal(grounded({ terms: [{ en: 'saplings' }, { en: 'nursery' }, { en: 'locality' }] }, page), true);
   assert.doesNotMatch(explainPrompt(page, 'textbook', 'kn-IN')[0].content, /numerator/);
 });
+
+import { allow, LIMITS, _reset } from '../src/caps.js';
+test('spend caps: per visitor per hour, and a daily budget', () => {
+  _reset();
+  const t = Date.UTC(2026, 11, 25, 10);
+  for (let i = 0; i < LIMITS.photo.perHour; i++) assert.equal(allow('photo', '1.1.1.1', t + i).ok, true);
+  assert.deepEqual(allow('photo', '1.1.1.1', t + 99), { ok: false, why: 'hour' });
+  assert.equal(allow('photo', '2.2.2.2', t + 100).ok, true); // another visitor is fine
+  assert.equal(allow('photo', '1.1.1.1', t + 3601e3).ok, true); // an hour later
+  _reset();
+});

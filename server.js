@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { loadEnv, speak, listen } from './src/sarvam.js';
+import { allow, clientIp, capMessage } from './src/caps.js';
 import { makePractice, checkPractice, checkWord } from './src/practice.js';
 import { explainPage, LANGS } from './src/explain.js';
 import { checkAnswers } from './src/check.js';
@@ -73,6 +74,15 @@ function friendly(e) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
+    // Spend caps (see src/caps.js). Cache hits for photos are still served (checked inside startJob).
+    if (req.method !== 'GET' && url.pathname.startsWith('/api/')) {
+      const kind = ['/api/explain', '/api/check', '/api/translate'].includes(url.pathname) ? 'photo'
+        : url.pathname === '/api/voice' || url.pathname === '/api/voice/explain' ? 'clone' : 'voice';
+      if (!(req.method === 'DELETE')) {
+        const r = allow(kind, clientIp(req));
+        if (!r.ok) { req.resume(); return send(res, 429, { error: capMessage(r) }); }
+      }
+    }
     if (req.method === 'POST' && (url.pathname === '/api/explain' || url.pathname === '/api/check')) {
       const mime = String(req.headers['content-type'] || '');
       if (!/^image\/(jpeg|png)$/.test(mime)) return send(res, 415, { error: 'Send a JPEG or PNG photo.' });
