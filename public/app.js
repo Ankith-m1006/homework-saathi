@@ -7,6 +7,20 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 
+// ---------- feature 13: more than one child. Each child has their own diary, weak spots and practice log;
+// the parent's word bank and voice are the parent's own and stay shared. ----------
+function children() {
+  let list = store.get('children', null);
+  if (!list) { list = [{ id: 'c1', name: 'Child 1' }]; store.set('children', list); }
+  // the first version kept one diary under 'diary': it becomes the first child's
+  const old = store.get('diary', null);
+  if (old && !store.get('diary:c1', null)) { store.set('diary:c1', old); try { localStorage.removeItem('diary'); } catch {} }
+  return list;
+}
+const currentChild = () => { const list = children(); return list.find((c) => c.id === store.get('child', 'c1')) || list[0]; };
+const dk = () => `diary:${currentChild().id}`;
+const pk = () => `practice:${currentChild().id}`;
+
 // ---------- Sarvam's motif artwork, as in the approved preview ----------
 const BLOCK = { 'f-in': 'motif-block-03.png', 'f-or': 'motif-block-04.png', 'f-gr': 'motif-block-01.png', 'f-pk': 'motif-block-02.png', 'f-sky': 'motif-block-03.png' };
 const FIELD = { 't-check': 'field-shield.png', 't-ask': 'field-lotus.png' };
@@ -35,7 +49,7 @@ lang.addEventListener('change', () => store.set('lang', lang.value));
 function renderHome() {
   const d = new Date();
   $('today').innerHTML = `<span class="kn">ಇಂದು</span> · Today, ${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}`;
-  const diary = store.get('diary', []);
+  const diary = store.get(dk(), []);
   const CROP = ['scallop', 'cusp', 'star6'];
   $('diary').innerHTML = diary.slice(0, 6).map((e, i) => `<button class="hw" type="button" data-i="${i}" style="width:100%;border:none;font:inherit;text-align:left;cursor:pointer">
       <span class="crop em" aria-hidden="true"><img class="mot" src="assets/${CROPS[i % CROPS.length]}" alt=""></span>
@@ -46,7 +60,9 @@ function renderHome() {
   const days = new Set(diary.map((e) => new Date(e.at).toDateString()));
   const dots = [4, 3, 2, 1, 0].map((k) => { const x = new Date(); x.setDate(x.getDate() - k); return { on: days.has(x.toDateString()), today: k === 0 }; });
   const n = dots.filter((x) => x.on).length;
+  renderKids();
   renderWeek();
+  renderRevision();
   $('streak').hidden = diary.length === 0;
   $('empty').hidden = diary.length > 0;
   $('dots').innerHTML = dots.map((x) => `<i class="${x.on ? (x.today ? 'today' : 'on') : ''}"></i>`).join('');
@@ -86,7 +102,7 @@ async function run(file, flow = 'explain') {
   setStage('reading', flow);
   try {
     const blob = await shrink(file).catch(() => file);
-    const ws = flow === 'check' ? (store.get('diary', []).find((d) => d.kind !== 'answer_sheet' && d.result?.pageId)?.result.pageId || '') : '';
+    const ws = flow === 'check' ? (store.get(dk(), []).find((d) => d.kind !== 'answer_sheet' && d.result?.pageId)?.result.pageId || '') : '';
     const r = await fetch(`/api/${flow}?lang=${encodeURIComponent(lang.value)}${ws ? '&ws=' + ws : ''}`, { method: 'POST', headers: { 'content-type': blob.type || 'image/jpeg' }, body: blob });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Upload failed');
@@ -110,14 +126,14 @@ function setStage(stage, flow = 'explain') {
 }
 
 function save(result) {
-  const diary = store.get('diary', []);
+  const diary = store.get(dk(), []);
   // keep text only (no audio, no photo) so the diary stays small and private
   const slim = { ...result, audio: undefined };
   const entry = result.kind === 'answer_sheet'
     ? { at: Date.now(), subject: 'Answers', topic_en: `${result.right} of ${result.of} right`, kind: 'answer_sheet', result: slim }
     : { at: Date.now(), subject: result.subject, topic_en: result.topic_en, kind: result.kind, result: slim };
   diary.unshift(entry);
-  store.set('diary', diary.slice(0, 60));
+  store.set(dk(), diary.slice(0, 60));
 }
 
 // ---------- lesson ----------
@@ -170,7 +186,7 @@ async function loadTranslation(r) {
       if (s.stage === 'error') throw new Error(s.error);
       if (s.stage === 'done') {
         r.translated = s.result.translated;
-        const diary = store.get('diary', []); const e = diary.find((d) => d.result?.pageId === r.pageId); if (e) { e.result.translated = r.translated; store.set('diary', diary); }
+        const diary = store.get(dk(), []); const e = diary.find((d) => d.result?.pageId === r.pageId); if (e) { e.result.translated = r.translated; store.set(dk(), diary); }
         body.innerHTML = md(r.translated); st.textContent = 'Numbers and blanks kept as on the page'; return;
       }
     }
@@ -223,7 +239,7 @@ function openCheck(r) {
 // ---------- ask by voice ----------
 const sid = (() => { let v = store.get('sid', null); if (!v) { v = (crypto.randomUUID?.() || String(Math.random()).slice(2)) ; store.set('sid', v); } return v; })();
 let askLesson = null;
-const latestLesson = () => store.get('diary', []).find((d) => d.kind !== 'answer_sheet' && d.result?.pageId)?.result || null;
+const latestLesson = () => store.get(dk(), []).find((d) => d.kind !== 'answer_sheet' && d.result?.pageId)?.result || null;
 function openAsk(lesson) {
   askLesson = lesson || latestLesson();
   if (!askLesson) { $('t-ask').querySelector('.sub').textContent = 'Take a photo of a page first'; return; }
@@ -321,7 +337,32 @@ const postJSON = async (path, body) => { const r = await fetch(path, { method: '
 
 // ---------- feature 7: this week by subject ----------
 const WEEK = 7 * 24 * 3600 * 1000;
-function thisWeek() { return store.get('diary', []).filter((d) => Date.now() - d.at < WEEK); }
+function thisWeek() { return store.get(dk(), []).filter((d) => Date.now() - d.at < WEEK); }
+function renderKids() {
+  const list = children(), cur = currentChild();
+  $('kid-line').textContent = list.length > 1 || cur.name !== 'Child 1' ? `${cur.name}'s homework, explained to you` : "Your child's homework, explained to you";
+  $('kids').innerHTML = list.map((c) => `<button type="button" class="kid${c.id === cur.id ? ' on' : ''}" data-k="${esc(c.id)}">${esc(c.name)}</button>`).join('')
+    + (list.length < 4 ? '<button type="button" class="kid add" data-add>+ Add child</button>' : '');
+  $('kids').querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.k === cur.id) return renameKid(cur); // tap the current child again to rename
+    store.set('child', b.dataset.k); renderHome();
+  }));
+  $('kids').querySelector('[data-add]')?.addEventListener('click', () => kidForm());
+}
+function kidForm(kid) {
+  $('kids').innerHTML = `<form class="kidform" id="kidform"><input id="kidname" maxlength="20" placeholder="Child's name" value="${kid ? esc(kid.name) : ''}" aria-label="Child's name"><button class="kid on" type="submit">${kid ? 'Save' : 'Add'}</button></form>`;
+  $('kidname').focus();
+  $('kidform').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('kidname').value.trim().slice(0, 20); if (!name) return renderHome();
+    const list = children();
+    if (kid) list.find((c) => c.id === kid.id).name = name;
+    else { const id = 'c' + (Math.max(...list.map((c) => Number(c.id.slice(1)) || 0)) + 1); list.push({ id, name }); store.set('child', id); }
+    store.set('children', list); renderHome();
+  });
+}
+const renameKid = (kid) => kidForm(kid);
+
 function renderWeek() {
   const wk = thisWeek();
   const subj = {};
@@ -357,12 +398,16 @@ function openPractice(concept) {
   if (!spot) return;
   $('p-list').innerHTML = spots.map((x) => `<button type="button" class="spotrow${x === spot ? ' on' : ''}" data-c="${esc(x.concept)}"><span>${esc(x.concept)}</span><span>missed ${x.count}×</span></button>`).join('');
   $('p-list').querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => openPractice(b.dataset.c)));
-  $('p-concept').textContent = spot.concept;
+  return openPracticeFor({ concept: spot.concept, examples: spot.examples, title: spot.concept });
+}
+function openPracticeFor({ concept, examples, title }) {
+  $('p-concept').textContent = title;
+  if (title === 'Before the test') $('p-list').innerHTML = '<span class="sub">Questions like the ones on your child\'s pages from the last 4 weeks.</span>';
   $('p-qs').innerHTML = '<div class="shimmer"></div><div class="shimmer" style="width:70%"></div>';
   $('p-check').hidden = true;
   $('p-st').textContent = 'Making 3 fresh questions at the same level…';
   show('practice');
-  postJSON(`/api/practice?lang=${encodeURIComponent(lang.value)}`, { concept: spot.concept, examples: spot.examples })
+  postJSON(`/api/practice?lang=${encodeURIComponent(lang.value)}`, { concept, examples })
     .then((j) => {
       practice = j;
       $('p-st').textContent = 'Ask your child these out loud. Type or say what they answer, then check.';
@@ -384,8 +429,27 @@ $('p-check').addEventListener('click', async () => {
     res.forEach((r, i) => { const b = $('p-qs').querySelector(`[data-b="${i}"]`); const [cls, word] = BADGE[r.status] || BADGE.unsure; b.className = 'badge ' + cls; b.textContent = items[i].child_answer ? word : '—'; b.hidden = false; });
     const right = res.filter((r) => r.status === 'right').length;
     $('p-st').textContent = `${right} of ${res.length} right.${right === res.length ? ' Well done!' : ' For a wrong one, ask your child to show it with rotis or coins.'}`;
-    const log = store.get('practiceLog', []); log.unshift({ at: Date.now(), concept: practice.concept, right, of: res.length }); store.set('practiceLog', log.slice(0, 50));
+    const log = store.get(pk(), []); log.unshift({ at: Date.now(), concept: practice.concept, right, of: res.length }); store.set(pk(), log.slice(0, 50));
   } catch (e) { $('p-st').textContent = e.message; }
+});
+
+// ---------- feature 12: before the test. A short quiz from the last 4 weeks of this child's pages. ----------
+const MONTH = 28 * 24 * 3600 * 1000;
+function revisionSource() {
+  const pages = store.get(dk(), []).filter((d) => d.kind !== 'answer_sheet' && Date.now() - d.at < MONTH && d.result?.page);
+  const topics = [...new Set(pages.map((d) => `${d.subject}: ${d.topic_en}`))];
+  // exercise lines from the pages themselves: "1. What is half of 6? ___"
+  const qs = pages.flatMap((d) => String(d.result.page).split('\n').map((l) => l.trim()).filter((l) => /^(\d+|[a-e])[.)]\s+\S/.test(l) && /\?|_{2,}|\.{3,}/.test(l)).slice(0, 4));
+  return { topics, examples: qs.slice(0, 8), pages: pages.length };
+}
+function renderRevision() {
+  const r = revisionSource();
+  $('revision').hidden = r.pages < 2 || !r.examples.length;
+  if (!$('revision').hidden) $('rev-t').textContent = `${r.pages} pages from the last 4 weeks: ${r.topics.slice(0, 3).map((t) => t.split(': ')[1]).join(', ')}. A 5-minute quiz to ask your child.`;
+}
+$('revision').addEventListener('click', () => {
+  const r = revisionSource();
+  openPracticeFor({ concept: `revision of ${r.topics.map((t) => t.split(': ')[1]).join(', ')}`, examples: r.examples, title: 'Before the test' });
 });
 
 // ---------- feature 10: this week in 1 minute (only from the diary) ----------
@@ -399,7 +463,7 @@ function weekFacts() {
     pages: wk.filter((d) => d.kind !== 'answer_sheet').map((d) => ({ subject: d.subject, topic: d.topic_en })),
     checks: wk.filter((d) => d.kind === 'answer_sheet' && !d.result.noAnswers).map((d) => ({ right: d.result.right, of: d.result.of })),
     weak: weakSpots().map((w) => ({ concept: w.concept, missed: w.count })),
-    practice: store.get('practiceLog', []).filter((p) => Date.now() - p.at < WEEK).map((p) => ({ concept: p.concept, right: p.right, of: p.of })),
+    practice: store.get(pk(), []).filter((p) => Date.now() - p.at < WEEK).map((p) => ({ concept: p.concept, right: p.right, of: p.of })),
     words_met: words.length,
     words_right_in_quiz: words.filter((w) => (score[w.en.toLowerCase()] || 0) > 0).length,
   };

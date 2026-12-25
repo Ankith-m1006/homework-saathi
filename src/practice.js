@@ -30,6 +30,7 @@ export async function makePractice({ concept, examples = [], lang = 'kn-IN' }) {
     messages: [
       { role: 'system', content: `You write practice questions for a primary-school child, for the parent to ask out loud at home.
 Make exactly 4 NEW questions on the concept given, at the same level as the examples (same kind of numbers), each different from the examples.
+If the concept is a revision of several topics, spread the questions across ALL the topics named, at least one per topic.
 question: short English, as on a worksheet. question_local: the same question in simple spoken ${L}, using things at home (rotis, coins, marbles). expected: the short correct answer ("3", "1/3").` },
       { role: 'user', content: JSON.stringify({ concept, examples: examples.slice(0, 4) }) },
     ],
@@ -41,7 +42,8 @@ question: short English, as on a worksheet. question_local: the same question in
   const items = (data.items || []).map((q) => ({ ...q, question: tidy(q.question), question_local: tidy(q.question_local) }))
     .filter((q) => { const k = key(q.question); if (!k || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4);
   const ok = await verifyKeys(items);
-  return { concept, items: items.filter((_, i) => ok[i]).slice(0, 3), dropped: ok.filter((x) => !x).length };
+  const n = /^revision of/i.test(concept) ? 4 : 3;
+  return { concept, items: items.filter((_, i) => ok[i]).slice(0, n), dropped: ok.filter((x) => !x).length };
 }
 
 // items: [{question, expected, child_answer}] -> Prism verdicts with the same "unsure" rule as answer checks.
