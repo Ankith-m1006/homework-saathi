@@ -135,6 +135,32 @@ test('feature 5: hear a school word, cached after the first time', async () => {
   assert.equal((await fetch(u('/api/say'), { method: 'POST', body: '{}' })).status, 400);
 });
 
+const post = async (p, j) => { const r = await fetch(u(p), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(j) }); return { status: r.status, j: await r.json() }; };
+test('feature 8: weak spot -> 3 practice questions -> Prism checks the child', async () => {
+  const { status, j } = await post('/api/practice?lang=kn-IN', { concept: 'half of a number', examples: ['What is half of 6?'] });
+  assert.equal(status, 200);
+  assert.equal(j.items.length, 3);
+  assert.ok(j.items.every((i) => i.question && i.question_local && i.expected));
+  const c = await post('/api/practice/check', { items: j.items.map((i, k) => ({ ...i, child_answer: k === 1 ? '3' : i.expected })) });
+  assert.deepEqual(c.j.items.map((i) => i.status), ['right', 'wrong', 'right']);
+});
+test('feature 9: word quiz judged by Prism', async () => {
+  const good = await post('/api/word/check', { word: 'numerator', meaning: 'ಮೇಲಿನ ಸಂಖ್ಯೆ', answer: 'ಮೇಲಿನ ನಂಬರ್, ತೆಗೆದುಕೊಂಡ ಭಾಗ' });
+  const bad = await post('/api/word/check', { word: 'numerator', meaning: 'ಮೇಲಿನ ಸಂಖ್ಯೆ', answer: 'ಕೆಳಗಿನ ಸಂಖ್ಯೆ' });
+  assert.equal(good.j.verdict, 'right');
+  assert.equal(bad.j.verdict, 'wrong');
+  assert.equal((await post('/api/word/check', { word: 'x' })).status, 400);
+});
+test('answer checks carry a concept for weak spots', async () => {
+  const f = calls.find((c) => c.path === '/v2/chat/completions' && c.body.includes('answer_pairs'));
+  assert.match(f.body, /concept/);
+});
+test('listen: speech to text only', async () => {
+  const r = await fetch(u('/api/listen?k=numerator'), { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: Buffer.alloc(2000, 3) });
+  assert.equal(r.status, 200);
+  assert.match((await r.json()).text, /fraction/);
+});
+
 test('a cut-off 105B reply is retried, not shown as a crash', async () => {
   fakeFlags.truncateOnce = true;
   const { result } = await run('/api/explain', Buffer.concat([page, Buffer.from('another photo')]));

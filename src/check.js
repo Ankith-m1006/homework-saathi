@@ -17,9 +17,10 @@ export const PAIRS_SCHEMA = {
         type: 'array',
         items: {
           type: 'object', additionalProperties: false,
-          required: ['n', 'question', 'child_answer', 'expected', 'legible'],
+          required: ['n', 'question', 'child_answer', 'expected', 'legible', 'concept'],
           properties: {
             n: { type: 'string' },
+            concept: { type: 'string' },
             question: { type: 'string' },
             child_answer: { type: 'string' },
             expected: { type: 'string' },
@@ -63,6 +64,7 @@ Rules:
 - child_answer: exactly what the child wrote, copied from the OCR text, even if it is wrong. Do not fix it. Empty string if nothing was written.
 - legible: false when the OCR text for that answer is garbled, cut off or could be read two ways.
 - expected: the correct answer, worked out from the question (and the worksheet when given). Keep it short ("1", "3", "1/3").
+- concept: the skill the question tests, as a short lowercase English label shared by similar questions ("half of a number", "comparing fractions", "adding fractions", "parts of a fraction").
 - If a question asks the child to draw or shade, expected is "drawing" and child_answer is "drawing".`,
     },
     { role: 'user', content: `${worksheetText ? `Worksheet the child was answering:\n"""\n${worksheetText.slice(0, 6000)}\n"""\n\n` : ''}OCR of the child's answer page:\n"""\n${answersText.slice(0, 8000)}\n"""` },

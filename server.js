@@ -3,7 +3,8 @@ import http from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
-import { loadEnv, speak } from './src/sarvam.js';
+import { loadEnv, speak, listen } from './src/sarvam.js';
+import { makePractice, checkPractice, checkWord } from './src/practice.js';
 import { explainPage, LANGS } from './src/explain.js';
 import { checkAnswers } from './src/check.js';
 import { translatePage } from './src/pagetr.js';
@@ -117,6 +118,30 @@ const server = http.createServer(async (req, res) => {
         })
         .catch((e) => { Object.assign(job, { stage: 'error', error: friendly(e) }); console.log('[ask] error', e.status || '', e.message); });
       return send(res, 202, { id });
+    }
+    // Features 8 and 9: quick JSON calls (a few seconds each), answered directly.
+    if (req.method === 'POST' && ['/api/practice', '/api/practice/check', '/api/word/check'].includes(url.pathname)) {
+      let j; try { j = JSON.parse((await body(req)).toString('utf8')); } catch { return send(res, 400, { error: 'Bad request' }); }
+      const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
+      try {
+        if (url.pathname === '/api/practice') {
+          if (!j.concept) return send(res, 400, { error: 'Which topic?' });
+          return send(res, 200, await makePractice({ concept: String(j.concept).slice(0, 80), examples: (j.examples || []).map((x) => String(x).slice(0, 200)), lang }));
+        }
+        if (url.pathname === '/api/practice/check') return send(res, 200, { items: await checkPractice(Array.isArray(j.items) ? j.items : []) });
+        if (!j.word || !j.answer) return send(res, 400, { error: 'Say or type what the word means.' });
+        return send(res, 200, await checkWord({ word: String(j.word).slice(0, 60), meaning: String(j.meaning || '').slice(0, 200), answer: String(j.answer).slice(0, 300) }));
+      } catch (e) { console.log('[json]', url.pathname, e.message); return send(res, 502, { error: friendly(e) }); }
+    }
+    // Speech to text only (for quiz and practice answers): Saaras v4 codemix.
+    if (req.method === 'POST' && url.pathname === '/api/listen') {
+      const ct = String(req.headers['content-type'] || '');
+      if (!/^audio\//.test(ct)) return send(res, 415, { error: 'Send audio.' });
+      const raw = await body(req);
+      if (raw.length < 800) return send(res, 400, { error: 'That was too short.' });
+      const keyterms = String(url.searchParams.get('k') || '').split(',').filter(Boolean).slice(0, 20);
+      try { const r = await listen(raw, { mime: ct.split(';')[0], keyterms }); return send(res, 200, { text: r.transcript || '', lang: r.language_code }); }
+      catch (e) { return send(res, 502, { error: friendly(e) }); }
     }
     // Feature 5: hear a school word and its meaning. Short text only; cached by text + language.
     if (req.method === 'POST' && url.pathname === '/api/say') {
