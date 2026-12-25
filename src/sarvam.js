@@ -14,7 +14,7 @@ export function loadEnv() {
   }
 }
 
-export const BASE = 'https://api.sarvam.ai';
+export const BASE = process.env.SARVAM_BASE || 'https://api.sarvam.ai'; // SARVAM_BASE points at test/fake-sarvam.js in tests
 export const MODELS = {
   vision: 'sarvam-vision-v1',
   chat: 'sarvam-105b',
@@ -178,4 +178,9 @@ export function unzip(buf) {
     p += 46 + nlen + xlen + clen;
   }
   return out;
+}
+
+// ---------- Sarvam Prism: decisions with probabilities ----------
+export async function decide({ state, questions }) {
+  return call('/v2/systemone', { json: { model: MODELS.prism, state, questions }, timeout: 60000 });
 }

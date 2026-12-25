@@ -5,11 +5,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { loadEnv } from './src/sarvam.js';
 import { explainPage, LANGS } from './src/explain.js';
+import { checkAnswers } from './src/check.js';
 
 loadEnv();
 const PORT = Number(process.env.PORT || 5180);
 const PUB = new URL('./public/', import.meta.url).pathname;
-const CACHE = new URL('./data/cache/', import.meta.url).pathname;
+const CACHE = new URL(`./${process.env.CACHE_DIR || 'data/cache'}/`, import.meta.url).pathname;
 mkdirSync(CACHE, { recursive: true });
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -27,18 +28,19 @@ function body(req) {
   });
 }
 
-// Same photo twice costs nothing: results are cached by image hash + language.
-function startExplain(img, mime, lang) {
+// Same photo twice costs nothing: results are cached by flow + image hash + language (+ worksheet).
+const FLOWS = { explain: explainPage, check: checkAnswers };
+function startJob(flow, img, mime, lang, extra = {}) {
   const id = randomUUID();
-  const hash = createHash('sha256').update(img).update(lang).digest('hex').slice(0, 24);
-  const file = join(CACHE, `explain-${hash}.json`);
+  const hash = createHash('sha256').update(flow).update(img).update(lang).update(extra.worksheet || '').digest('hex').slice(0, 24);
+  const file = join(CACHE, `${flow}-${hash}.json`);
   const job = { stage: 'reading', started: Date.now() };
   jobs.set(id, job);
-  if (existsSync(file)) { Object.assign(job, { stage: 'done', result: { ...JSON.parse(readFileSync(file, 'utf8')), cached: true } }); return id; }
-  explainPage(img, { mime, lang, stage: (s) => { job.stage = s; } })
-    .then((result) => { writeFileSync(file, JSON.stringify(result)); Object.assign(job, { stage: 'done', result }); console.log(`[explain] ${result.kind} ${result.subject} in ${result.timings.voice} ms`, result.timings); })
-    .catch((e) => { Object.assign(job, { stage: 'error', error: friendly(e) }); console.log('[explain] error', e.status || '', e.message); });
   setTimeout(() => jobs.delete(id), 30 * 60 * 1000).unref();
+  if (existsSync(file)) { Object.assign(job, { stage: 'done', result: { ...JSON.parse(readFileSync(file, 'utf8')), cached: true } }); return id; }
+  FLOWS[flow](img, { mime, lang, ...extra, stage: (s) => { job.stage = s; } })
+    .then((result) => { result.pageId = hash; writeFileSync(file, JSON.stringify(result)); Object.assign(job, { stage: 'done', result }); console.log(`[${flow}] done`, result.timings); })
+    .catch((e) => { Object.assign(job, { stage: 'error', error: friendly(e) }); console.log(`[${flow}] error`, e.status || '', e.message); });
   return id;
 }
 
@@ -52,13 +54,17 @@ function friendly(e) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
-    if (req.method === 'POST' && url.pathname === '/api/explain') {
+    if (req.method === 'POST' && (url.pathname === '/api/explain' || url.pathname === '/api/check')) {
       const mime = String(req.headers['content-type'] || '');
       if (!/^image\/(jpeg|png)$/.test(mime)) return send(res, 415, { error: 'Send a JPEG or PNG photo.' });
       const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
       const img = await body(req);
       if (img.length < 1000) return send(res, 400, { error: 'That photo is empty.' });
-      return send(res, 202, { id: startExplain(img, mime, lang) });
+      const flow = url.pathname.slice(5);
+      // The worksheet the child answered: a page explained earlier, looked up by its id (never sent back in full by the browser).
+      const ws = /^[a-f0-9]{24}$/.test(url.searchParams.get('ws') || '') ? join(CACHE, `explain-${url.searchParams.get('ws')}.json`) : null;
+      const worksheet = flow === 'check' && ws && existsSync(ws) ? JSON.parse(readFileSync(ws, 'utf8')).page || '' : '';
+      return send(res, 202, { id: startJob(flow, img, mime, lang, flow === 'check' ? { worksheet } : {}) });
     }
     if (req.method === 'GET' && url.pathname.startsWith('/api/job/')) {
       const job = jobs.get(url.pathname.slice(9));

@@ -44,3 +44,21 @@ test('schema is strict: every property required, no extras', () => {
   };
   walk(EXPLAIN_SCHEMA.schema);
 });
+
+import { finalStatus, pairsPrompt, PAIRS_SCHEMA, FEEDBACK_SCHEMA, UNSURE_BELOW } from '../src/check.js';
+test('low Prism confidence becomes "unsure", drawings go to the parent', () => {
+  assert.equal(finalStatus({ verdict: 'wrong', confidence: 0.93, expected: '3' }), 'wrong');
+  assert.equal(finalStatus({ verdict: 'right', confidence: UNSURE_BELOW - 0.01, expected: '3' }), 'unsure');
+  assert.equal(finalStatus({ verdict: 'unreadable', confidence: 0.99, expected: '3' }), 'unsure');
+  assert.equal(finalStatus({ verdict: 'right', confidence: 0.99, expected: 'drawing' }), 'look');
+});
+test('pairing prompt says copy the child answer as written', () => {
+  assert.match(pairsPrompt('1) 8', 'What is half of 6?')[0].content, /Do not fix it/);
+});
+test('check schemas are strict', () => {
+  for (const S of [PAIRS_SCHEMA, FEEDBACK_SCHEMA]) {
+    const it = S.schema.properties.items.items;
+    assert.equal(it.additionalProperties, false);
+    assert.deepEqual([...it.required].sort(), Object.keys(it.properties).sort());
+  }
+});

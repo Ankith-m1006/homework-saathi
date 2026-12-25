@@ -1,0 +1,83 @@
+// End to end: the real app server talks to test/fake-sarvam.js (doc-shaped answers). No key, no credits.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { readFileSync, rmSync } from 'node:fs';
+import { fakeSarvam, calls } from './fake-sarvam.js';
+
+const FAKE = 5288, APP = 5289;
+let fake, app;
+before(async () => {
+  rmSync(new URL('../data/cache-e2e', import.meta.url), { recursive: true, force: true });
+  fake = fakeSarvam(); await new Promise((r) => fake.listen(FAKE, '127.0.0.1', r));
+  app = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(APP), SARVAM_API_KEY: 'test-key', SARVAM_BASE: `http://127.0.0.1:${FAKE}`, CACHE_DIR: 'data/cache-e2e' }, stdio: 'pipe' });
+  await new Promise((r) => app.stdout.once('data', r));
+});
+after(() => { app.kill(); fake.close(); });
+
+const u = (p) => `http://127.0.0.1:${APP}${p}`;
+async function run(path, img, q = '') {
+  const r = await fetch(u(`${path}?lang=kn-IN${q}`), { method: 'POST', headers: { 'content-type': 'image/png' }, body: img });
+  assert.equal(r.status, 202);
+  const { id } = await r.json();
+  const stages = new Set();
+  for (let i = 0; i < 100; i++) {
+    const s = await (await fetch(u('/api/job/' + id))).json();
+    stages.add(s.stage);
+    if (s.stage === 'done') return { result: s.result, stages };
+    if (s.stage === 'error') throw new Error(s.error);
+    await new Promise((ok) => setTimeout(ok, 50));
+  }
+  throw new Error('timed out');
+}
+const page = readFileSync(new URL('../samples/fractions-worksheet.png', import.meta.url));
+
+let pageId;
+test('feature 1: photo -> Vision -> 105B -> transliteration -> Bulbul', async () => {
+  const { result } = await run('/api/explain', page);
+  assert.equal(result.kind, 'worksheet');
+  assert.equal(result.classify.type, 'worksheet');
+  assert.match(result.page, /half of 6/);
+  assert.equal(result.glance.length, 3);
+  assert.equal(result.terms[0].script, 'ನ್ಯೂಮರೇಟರ್');
+  assert.equal(result.audioType, 'audio/wav');
+  assert.ok(result.audio.length > 10);
+  assert.match(result.pageId, /^[a-f0-9]{24}$/);
+  pageId = result.pageId;
+  const sent = calls.map((c) => c.path);
+  for (const p of ['/doc-ai/v1/job/parse', '/doc-ai/v1/job/classify', '/v2/chat/completions', '/text-to-speech', '/transliterate']) assert.ok(sent.includes(p), p);
+  const classify = calls.find((c) => c.path === '/doc-ai/v1/job/classify');
+  assert.match(classify.body, /name="request"/);
+  assert.match(classify.body, /"categories"/);
+  const tts = JSON.parse(calls.find((c) => c.path === '/text-to-speech').body);
+  assert.equal(tts.model, 'bulbul:v4-flash');
+  assert.equal(tts.language_code, 'kn-IN');
+});
+
+test('same photo again is served from cache (no new Sarvam calls)', async () => {
+  const before = calls.length;
+  const { result } = await run('/api/explain', page);
+  assert.equal(result.cached, true);
+  assert.equal(calls.length, before);
+});
+
+test('feature 3: answers -> handwriting parse -> pairs -> Prism -> feedback', async () => {
+  const answers = Buffer.concat([page, Buffer.from('answers')]);
+  const { result } = await run('/api/check', answers, `&ws=${pageId}`);
+  const parse = calls.filter((c) => c.path === '/doc-ai/v1/job/parse').at(-1);
+  assert.match(parse.body, /name="content_type"\r\n\r\nhandwritten/);
+  const pairChat = calls.filter((c) => c.path === '/v2/chat/completions').find((c) => c.body.includes('answer_pairs'));
+  assert.match(pairChat.body, /Worksheet the child was answering/);
+  const st = Object.fromEntries(result.items.map((i) => [i.n, i.status]));
+  assert.deepEqual(st, { 1: 'right', 2: 'look', 3: 'right', 4: 'wrong', 5: 'unsure' });
+  assert.equal(result.right, 2);
+  assert.match(result.items.find((i) => i.n === '4').feedback.ask_en, /half of 6/);
+  const prism = JSON.parse(calls.find((c) => c.path === '/v2/systemone').body);
+  assert.equal(prism.model, 'sarvam-prism');
+  assert.equal(Object.keys(prism.questions).length, 5);
+});
+
+test('a bad key gives a plain error', async () => {
+  const r = await fetch(`http://127.0.0.1:${FAKE}/text-lid`, { method: 'POST' });
+  assert.equal(r.status, 403);
+});

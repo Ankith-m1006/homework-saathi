@@ -1,0 +1,89 @@
+// A stand-in for api.sarvam.ai that answers in the shapes the public docs show (docs.sarvam.ai, read 25 Dec).
+// Lets the whole app run end to end in tests and offline. Run: node test/fake-sarvam.js [port]
+import http from 'node:http';
+import { deflateRawSync } from 'node:zlib';
+
+const crc32 = (buf) => { let c, crc = ~0; for (const b of buf) { c = (crc ^ b) & 0xff; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; crc = (crc >>> 8) ^ c; } return ~crc >>> 0; };
+export function zip(files) {
+  const parts = [], central = []; let off = 0;
+  for (const [name, content] of Object.entries(files)) {
+    const data = Buffer.from(content), comp = deflateRawSync(data), nb = Buffer.from(name), crc = crc32(data);
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(8, 8); lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(nb.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(8, 10); ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(nb.length, 28); ch.writeUInt32LE(off, 42);
+    parts.push(lh, nb, comp); central.push(ch, nb); off += 30 + nb.length + comp.length;
+  }
+  const cd = Buffer.concat(central), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(central.length / 2, 8); end.writeUInt16LE(central.length / 2, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...parts, cd, end]);
+}
+
+export const PAGE_MD = `# Chapter 4: Fractions\n\nClass 4 · Mathematics · Worksheet 4.2\n\n## Remember\n\nA fraction is a part of a whole. In the fraction 3/4, the top number **3** is the **numerator**: the parts we take. The bottom number **4** is the **denominator**.\n\n## Exercise\n\n1. 1/2 + 1/2 = ____\n2. Shade 3/4 of the circle.\n3. What is 1/4 of 8? ____\n4. What is half of 6? ____\n5. Which is bigger, 1/3 or 1/5? ____\n`;
+export const ANSWERS_MD = `1) 1\n2) [drawing]\n3) 2\n4) 8\n5) 1/? \n`;
+
+const CHAT = {
+  explanation: { subject: 'Maths', topic_en: 'Fractions', topic_local: 'ಭಿನ್ನರಾಶಿಗಳು', glance: ['ಈ ಪುಟ ಭಿನ್ನರಾಶಿಗಳ ಬಗ್ಗೆ.', 'ಮೇಲಿನ ಸಂಖ್ಯೆ numerator, ಕೆಳಗಿನದು denominator.', 'ರೊಟ್ಟಿ ಹಂಚಿ ಮಗುವನ್ನು ಕೇಳಿ.'], spoken: 'ಈ ಪುಟ ಭಿನ್ನರಾಶಿಗಳ ಬಗ್ಗೆ. ಒಂದು ವಸ್ತುವಿನ ಭಾಗವೇ ಭಿನ್ನರಾಶಿ.', ask_child: { local: 'ಒಂದು ರೊಟ್ಟಿಯನ್ನು 4 ಭಾಗ ಮಾಡಿ 1 ತಿಂದರೆ ಎಷ್ಟು ತಿಂದೆ?', en: 'If you cut a roti into 4 and eat 1, how much did you eat?' }, terms: [{ en: 'Numerator', meaning_local: 'ಅಂಶ' }, { en: 'Denominator', meaning_local: 'ಛೇದ' }] },
+  answer_pairs: { items: [
+    { n: '1', question: '1/2 + 1/2', child_answer: '1', expected: '1', legible: true },
+    { n: '2', question: 'Shade 3/4 of the circle', child_answer: 'drawing', expected: 'drawing', legible: true },
+    { n: '3', question: 'What is 1/4 of 8?', child_answer: '2', expected: '2', legible: true },
+    { n: '4', question: 'What is half of 6?', child_answer: '8', expected: '3', legible: true },
+    { n: '5', question: 'Which is bigger, 1/3 or 1/5?', child_answer: '1/?', expected: '1/3', legible: false },
+  ] },
+  feedback: { items: [{ n: '4', what_went_wrong_local: 'ಭಾಗಿಸುವ ಬದಲು ಕೂಡಿಸಿದ್ದಾರೆ.', what_went_wrong_en: 'Added instead of dividing.', ask_local: '6 ರೊಟ್ಟಿಯ ಅರ್ಧ ಎಷ್ಟು? ಎಣಿಸಿ ತೋರಿಸು.', ask_en: 'What is half of 6 rotis? Count and show me.' }] },
+};
+const PRISM = [['right', 0.97], ['right', 0.9], ['right', 0.96], ['wrong', 0.93], ['unreadable', 0.54]];
+
+export const calls = [];
+const WAV = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(40)]);
+
+export function fakeSarvam() {
+  let job = 0; const kinds = {};
+  return http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const body = Buffer.concat(chunks).toString('latin1');
+      const url = new URL(req.url, 'http://x');
+      const p = url.pathname;
+      calls.push({ method: req.method, path: p, body: body.length > 6000 ? body.slice(0, 200) + body.slice(-4000) : body });
+      const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+      if (!/^\/files\//.test(p) && !req.headers['api-subscription-key']) return json(403, { error: { message: 'Invalid API key' } });
+      let m;
+      if (req.method === 'POST' && (m = /^\/doc-ai\/v1\/job\/(parse|classify)$/.exec(p))) {
+        const id = `job-${++job}`; kinds[id] = { kind: m[1], handwritten: /name="content_type"\r\n\r\nhandwritten/.test(body) };
+        return json(202, { job_id: id, status: m[1] === 'parse' ? 'pending' : 'accepted', run_id: 'r1' });
+      }
+      if ((m = /^\/doc-ai\/v1\/job\/([^/]+)\/status$/.exec(p))) return json(200, { job_id: m[1], status: 'completed' });
+      if ((m = /^\/doc-ai\/v1\/job\/([^/]+)\/download-url$/.exec(p))) return json(200, { method: 'GET', url: `http://${req.headers.host}/files/${m[1]}.zip`, headers: {}, expires_at: '2026-12-31T00:00:00Z' });
+      if ((m = /^\/files\/(.+)\.zip$/.exec(p))) {
+        const md = kinds[m[1]]?.handwritten ? ANSWERS_MD : PAGE_MD;
+        res.writeHead(200, { 'content-type': 'application/zip' });
+        return res.end(zip({ 'manifest.json': '{}', 'page.jpg/page.md': md, 'page.jpg/metadata/page_001.json': '{"page_num":1,"blocks":[]}' }));
+      }
+      if ((m = /^\/doc-ai\/v1\/job\/([^/]+)\/results$/.exec(p))) return json(200, { type: 'classify', status: 'completed', result: { type: kinds[m[1]]?.handwritten ? 'answer_sheet' : 'worksheet', classification_status: 'matched', confidence: 0.96, reasoning: 'Printed exercise questions with blanks.', review_required: false, review_reasons: [], suggested_type: null } });
+      if (p === '/v2/chat/completions') {
+        const b = JSON.parse(body);
+        const name = b.response_format?.json_schema?.name;
+        const content = name ? JSON.stringify(CHAT[name]) : 'ಸರಿ.';
+        return json(200, { choices: [{ message: { role: 'assistant', content, reasoning_content: '...' } }], usage: { prompt_tokens: 900, completion_tokens: 300 } });
+      }
+      if (p === '/v2/systemone') {
+        const b = JSON.parse(body);
+        const answers = {};
+        Object.keys(b.questions).forEach((k, i) => { const [choice, confidence] = PRISM[i % PRISM.length]; answers[k] = { type: 'choice', choice, confidence, probabilities: { [choice]: confidence } }; });
+        return json(200, { model: 'sarvam-prism', answers, usage: { input_tokens: 400, output_tokens: 0 } });
+      }
+      if (p === '/text-to-speech') return json(200, { request_id: 't1', audios: [WAV.toString('base64')] });
+      if (p === '/transliterate') { const b = JSON.parse(body); const map = { Numerator: 'ನ್ಯೂಮರೇಟರ್', Denominator: 'ಡಿನಾಮಿನೇಟರ್' }; return json(200, { request_id: 'x', transliterated_text: map[b.input] || b.input, source_language_code: 'en-IN' }); }
+      if (p === '/text-lid') return json(200, { request_id: 'x', language_code: 'kn-IN', script_code: 'Knda' });
+      if (p === '/translate') { const b = JSON.parse(body); return json(200, { request_id: 'x', translated_text: `[kn] ${b.input}`, source_language_code: 'en-IN' }); }
+      if (p === '/speech-to-text') return json(200, { request_id: 's1', transcript: 'ee fraction andre enu? kelage 4 yaake ide?', language_code: 'kn-IN', language_probability: 0.91 });
+      json(404, { error: { message: `fake has no ${p}` } });
+    });
+  });
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const port = Number(process.argv[2] || 5199);
+  fakeSarvam().listen(port, '127.0.0.1', () => console.log(`fake Sarvam on http://127.0.0.1:${port}`));
+}
