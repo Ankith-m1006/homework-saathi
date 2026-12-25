@@ -50,6 +50,7 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 ## Guard rails (each one was added after a live run went wrong)
 
 - **Never hand over answers.** After every hint and every voice reply, Prism is asked whether it states a homework answer. If it does, 105B rewrites it once. A hint that still leaks is dropped. Live, this caught "the answer is 3".
+- **Hints must lead the right way.** The hint writer sees the correct answer privately, then Prism checks that following the hint would get the child to it. Live, this caught "3 cups or 5 cups: which holds more?" offered for "which is bigger, 1/3 or 1/5?", which points to the wrong answer. A plain-text backstop also rejects hints like "1/3 is larger than 1/5".
 - **Answer keys are checked twice.** 105B writes an answer key, and a second, independent 105B pass with more reasoning solves each question again. Where the two passes word an answer differently, Prism decides whether they mean the same thing. If they still disagree, the item is marked "unsure" in checks and dropped from practice. Live, this caught "half of 8 = 5".
 - **Unsure is honest.** Below 0.75 Prism confidence, the parent is asked to look at the answer themselves.
 - **Rows must match the page.** If 105B returns question rows that don't match the handwriting it read, they are retried. Live, this caught rows copied from the prompt's own examples.

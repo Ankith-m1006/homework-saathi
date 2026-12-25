@@ -76,7 +76,7 @@ export function fakeSarvam() {
         const b = JSON.parse(bodyU);
         const answers = {};
         Object.keys(b.questions).forEach((k, i) => {
-          if (b.questions[k].type === 'noul') { answers[k] = { type: 'noul', noul: 0.08 }; return; }
+          if (b.questions[k].type === 'noul') { answers[k] = { type: 'noul', noul: k.startsWith('l') ? 0.9 : 0.08 }; return; }
           if (k === 'w') { const ok = /ಮೇಲಿನ|top/.test(b.questions[k].instructions.split('parent said')[1] || ''); answers[k] = { type: 'choice', choice: ok ? 'right' : 'wrong', confidence: 0.9, probabilities: {} }; return; }
           const ins = b.questions[k].instructions;
           if (/half of (10|4|8)\?/.test(ins)) { const exp = /Expected answer: (.*)/.exec(ins)[1].trim(); const got = /Child's answer[^:]*: (.*)/.exec(ins)[1].trim(); answers[k] = { type: 'choice', choice: exp === got ? 'right' : 'wrong', confidence: 0.96, probabilities: {} }; return; }

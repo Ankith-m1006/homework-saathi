@@ -49,7 +49,7 @@ export const FEEDBACK_SCHEMA = {
 };
 
 export const FEEDBACK_SYSTEM = `You help a parent help their child fix homework mistakes. Write plain, simple English (it is translated for the parent).
-Return one item per wrong answer, with n copied exactly from the input.
+Return one item per wrong answer, with n copied exactly from the input. right_answer_for_you_only is for you, so the hint leads the child TOWARD it; never write it.
 what_went_wrong: one short sentence on why the child's answer does not fit, without giving the right answer. Name a cause ONLY when the child's answer clearly shows it; never invent working the child did not write.
 ask: ONE guiding question that leads the child to find the mistake, using things at home (rotis, coins, cups). It needs thinking or counting, not yes/no, and it must not contain the right answer.
 Never state, hint at, or confirm the correct answer anywhere. For questions that choose between options ("which is bigger, A or B?"), never say which option is right, bigger or smaller; ask the child to compare them with real things instead.`;
@@ -110,6 +110,17 @@ export async function givesAway(rows) {
   rows.forEach((r, i) => { questions[`h${i}`] = { type: 'noul', instructions: `Homework question: ${r.question}\nCorrect answer: ${r.expected}\nHint written for the child: "${r.hint}"\nDoes the hint state or directly give away the correct answer?` }; });
   const out = await sarvam.decide({ state: 'Checking that homework hints guide the child without giving the answer.', questions });
   return rows.map((r, i) => (out.answers?.[`h${i}`]?.noul ?? 1) > LEAK_ABOVE || namesTheAnswer(r));
+}
+
+// Sarvam Prism: would doing what the hint asks lead the child to the RIGHT answer? (Seen live: "3 cups or 5 cups,
+// which holds more?" for "which is bigger, 1/3 or 1/5": that leads to the wrong answer.)
+export const LEADS_ABOVE = 0.6;
+export async function leadsRight(rows) {
+  if (!rows.length) return [];
+  const questions = {};
+  rows.forEach((r, i) => { questions[`l${i}`] = { type: 'noul', instructions: `Homework question: ${r.question}\nCorrect answer: ${r.expected}\nThe child wrote: ${r.child_answer}\nHint for the child: "${r.hint}"\nIf the child follows this hint carefully, will it lead them to the correct answer (not to their wrong answer or another wrong one), and is the hint on topic?` }; });
+  const out = await sarvam.decide({ state: 'Checking that homework hints lead a child to the right answer.', questions }).catch(() => null);
+  return rows.map((r, i) => (out ? (out.answers?.[`l${i}`]?.noul ?? 0) > LEADS_ABOVE : true));
 }
 
 // Plain-text backstop for choice questions: "1/3 is larger than 1/5" names the answer even if Prism lets it through.
@@ -209,7 +220,8 @@ export async function checkAnswers(image, { mime = 'image/jpeg', lang = 'kn-IN',
   const wrong = results.filter((r) => r.status === 'wrong');
   const fbFor = new Map();
   if (wrong.length) {
-    const input = wrong.map(({ question, child_answer }, i) => ({ n: `w${i}`, question, child_answer }));
+    // The writer sees the right answer (so the hint can lead there) but must never say it; the checks below enforce that.
+    const input = wrong.map(({ question, child_answer, expected }, i) => ({ n: `w${i}`, question, child_answer, right_answer_for_you_only: expected }));
     let todo = wrong.map((r, i) => i);
     for (let attempt = 0; attempt < 2 && todo.length; attempt++) {
       const fb = await sarvam.chat({ schema: FEEDBACK_SCHEMA, maxTokens: 3000, temperature: attempt ? 0.4 : 0, messages: [
@@ -220,7 +232,8 @@ export async function checkAnswers(image, { mime = 'image/jpeg', lang = 'kn-IN',
       const got = todo.map((i, k) => [i, rows.find((f) => f.n === `w${i}`) || rows[k]]).filter(([, f]) => f);
       // Prism checks each hint for a give-away; leaky hints are retried once, then dropped.
       const leaks = await givesAway(got.map(([i, f]) => ({ ...wrong[i], hint: `${f.what_went_wrong || ''} ${f.ask || ''}` })));
-      got.forEach(([i, f], k) => { if (!leaks[k] && f.ask?.trim() && f.what_went_wrong?.trim()) fbFor.set(wrong[i], f); });
+      const leads = await leadsRight(got.map(([i, f]) => ({ ...wrong[i], hint: `${f.what_went_wrong || ''} ${f.ask || ''}` })));
+      got.forEach(([i, f], k) => { if (!leaks[k] && leads[k] && f.ask?.trim() && f.what_went_wrong?.trim()) fbFor.set(wrong[i], f); });
       todo = todo.filter((i) => !fbFor.has(wrong[i]));
     }
     // Into the parent's language with Sarvam Translate.
