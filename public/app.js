@@ -1,5 +1,6 @@
 // Homework Saathi front end. No framework: three views, one photo flow.
 import { md } from './md.js';
+import { strings, htmlLang } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const store = {
@@ -43,12 +44,26 @@ document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('clic
 // ---------- language ----------
 const lang = $('lang');
 lang.value = store.get('lang', 'kn-IN');
-lang.addEventListener('change', () => store.set('lang', lang.value));
+if (!lang.value) lang.value = 'kn-IN';
+// The interface's own words follow the language too (public/i18n.js, made with Sarvam Translate).
+const T = () => strings(lang.value);
+let lastCheck = null;
+function applyLang() {
+  const t = T();
+  document.documentElement.lang = htmlLang(lang.value);
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t[el.dataset.i18n]; });
+}
+function setLang(v) {
+  lang.value = v; store.set('lang', v); applyLang();
+  renderHome();
+  if (!$('v-check').hidden && lastCheck) openCheck(lastCheck);
+}
+lang.addEventListener('change', () => setLang(lang.value));
 
 // ---------- home ----------
 function renderHome() {
   const d = new Date();
-  $('today').innerHTML = `<span class="kn">ಇಂದು</span> · Today, ${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}`;
+  $('today').innerHTML = `<span class="kn">${esc(T().today)}</span> · Today, ${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}`;
   const diary = store.get(dk(), []);
   const CROP = ['scallop', 'cusp', 'star6'];
   $('diary').innerHTML = diary.slice(0, 6).map((e, i) => `<button class="hw" type="button" data-i="${i}" style="width:100%;border:none;font:inherit;text-align:left;cursor:pointer">
@@ -68,7 +83,7 @@ function renderHome() {
   $('empty').hidden = diary.length > 0;
   $('dots').innerHTML = dots.map((x) => `<i class="${x.on ? (x.today ? 'today' : 'on') : ''}"></i>`).join('');
   $('dots').setAttribute('aria-label', `Homework done ${n} of the last 5 days`);
-  $('streak-t').innerHTML = `<span class="kn">ಈ ವಾರ ${n} ದಿನ</span> <span class="sub" style="display:inline">· ${n} day${n === 1 ? '' : 's'} this week</span>`;
+  $('streak-t').innerHTML = `<span class="kn">${esc(T().streak(n))}</span> <span class="sub" style="display:inline">· ${n} day${n === 1 ? '' : 's'} this week</span>`;
 }
 const when = (t) => { const d = new Date(t); const today = new Date().toDateString() === d.toDateString(); return today ? 'Today ' + d.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en', { day: 'numeric', month: 'short' }); };
 const kindLabel = (k) => ({ textbook: 'Textbook page', worksheet: 'Worksheet', answer_sheet: 'Answer sheet', other: 'Photo' })[k] || 'Page';
@@ -222,18 +237,19 @@ document.querySelectorAll('.wave').forEach((w) => {
 // ---------- answers ----------
 const BADGE = { right: ['ok', 'Right'], wrong: ['no', 'Wrong'], unsure: ['maybe', 'Unsure'], look: ['inf', 'You look'] };
 function openCheck(r) {
+  lastCheck = r;
   const pct = r.of ? Math.round((r.right / r.of) * 100) : 0;
   $('c-ring').style.background = `conic-gradient(var(--green-600) 0 ${pct}%,var(--grey-200) ${pct}% 100%)`;
   $('c-score').textContent = `${r.right}/${r.of}`;
   $('c-sub').textContent = r.noAnswers ? "No written answers on this photo. Take a photo of the page your child wrote on." : "Read from your child's handwriting and checked one by one.";
-  $('c-line').textContent = r.noAnswers ? 'ಉತ್ತರಗಳು ಕಾಣಲಿಲ್ಲ' : `${r.of} ರಲ್ಲಿ ${r.right} ಸರಿ`;
+  $('c-line').textContent = r.noAnswers ? T().noAnswers : T().ofRight(r.right, r.of);
   $('c-qs').innerHTML = r.items.map((it) => {
     const [cls, word] = BADGE[it.status] || BADGE.unsure;
     const flag = it.status === 'wrong' ? ' flag' : it.status === 'unsure' ? ' unsure' : '';
     const conf = Math.round((it.confidence || 0) * 100);
     let extra = '';
     if (it.status === 'wrong' && it.feedback) extra = `<span class="kn">${esc(it.feedback.what_went_wrong_local)}</span><span class="sub">${esc(it.feedback.what_went_wrong_en)}</span>`;
-    if (it.status === 'unsure') extra = `<span class="kn">ಖಚಿತವಿಲ್ಲ. ನೀವೇ ಒಮ್ಮೆ ನೋಡಿ</span><span class="sub">Not sure. Please check this one yourself.</span><span class="conf"><i style="background:linear-gradient(90deg,var(--yellow-700) ${conf}%,var(--grey-200) ${conf}%)"></i>confidence ${conf}%</span>`;
+    if (it.status === 'unsure') extra = `<span class="kn">${esc(T().unsure)}</span><span class="sub">Not sure. Please check this one yourself.</span><span class="conf"><i style="background:linear-gradient(90deg,var(--yellow-700) ${conf}%,var(--grey-200) ${conf}%)"></i>confidence ${conf}%</span>`;
     if (it.status === 'look') extra = '<span class="sub">A drawing: please look at it yourself.</span>';
     return `<div class="q${flag}"><span class="num">Q${esc(String(it.n).replace(/^q/i, ''))}</span><span class="what">${esc(it.question)}<span class="sub">Wrote: ${esc(it.child_answer || '(blank)')}</span>${extra}</span><span class="badge ${cls}">${word}</span></div>`;
   }).join('');
@@ -281,7 +297,7 @@ async function ask(payload) {
         // Feature 6: no settings. The language the parent speaks or types becomes the app language.
         let switched = '';
         if (x.replyLang && x.replyLang !== lang.value && [...lang.options].some((o) => o.value === x.replyLang)) {
-          lang.value = x.replyLang; store.set('lang', lang.value);
+          setLang(x.replyLang);
           switched = ` · switched to ${lang.selectedOptions[0].textContent}`;
         }
         me.innerHTML = `${esc(x.script || x.heard)}<small>You · ${x.script ? 'typed, shown in script' : 'as you spoke'}${switched}</small>`;
@@ -382,11 +398,11 @@ function renderWeek() {
   $('week').innerHTML = chips.join(''); $('week').hidden = !chips.length;
   const spots = weakSpots();
   $('spots').hidden = !spots.length;
-  if (spots.length) $('spots').innerHTML = `<b><span class="kn">ಅಭ್ಯಾಸ ಬೇಕಾದದ್ದು</span> · Weak spots</b><span>${esc(spots[0].concept)}: missed ${spots[0].count} time${spots[0].count > 1 ? 's' : ''} this week${spots.length > 1 ? ` · +${spots.length - 1} more` : ''}. Tap for 3 practice questions.</span>`;
+  if (spots.length) $('spots').innerHTML = `<b><span class="kn">${esc(T().weak)}</span> · Weak spots</b><span>${esc(spots[0].concept)}: missed ${spots[0].count} time${spots[0].count > 1 ? 's' : ''} this week${spots.length > 1 ? ` · +${spots.length - 1} more` : ''}. Tap for 3 practice questions.</span>`;
   $('summary').hidden = !wk.length;
   const words = wordBank();
   $('wordbank').hidden = !words.length;
-  if (words.length) $('wordbank').innerHTML = `<b><span class="kn">ನನ್ನ ಪದಗಳು</span> · Your word bank</b><span>${words.length} English school words this week. 1-minute quiz.</span>`;
+  if (words.length) $('wordbank').innerHTML = `<b><span class="kn">${esc(T().words)}</span> · Your word bank</b><span>${words.length} English school words this week. 1-minute quiz.</span>`;
 }
 
 // ---------- feature 8: weak spots ----------
@@ -516,7 +532,7 @@ async function checkMeaning(answer) {
   $('w-st').textContent = 'Checking…';
   try {
     const r = await postJSON('/api/word/check', { word: t.en, meaning: t.meaning_local, answer });
-    const msg = { right: ['right', 'ಸರಿ! Right.'], almost: ['almost', 'Almost. Here is the meaning again:'], wrong: ['wrong', 'Not yet. The meaning is:'] }[r.verdict];
+    const msg = { right: ['right', `${T().right} Right.`], almost: ['almost', 'Almost. Here is the meaning again:'], wrong: ['wrong', 'Not yet. The meaning is:'] }[r.verdict];
     $('w-verdict').className = 'verdict ' + msg[0];
     $('w-verdict').innerHTML = `${esc(msg[1])} <span class="kn">${esc(t.script || '')} · ${esc(t.meaning_local)}</span><span class="sub">You said: ${esc(answer)}</span>`;
     $('w-verdict').hidden = false; $('w-next').hidden = false;
@@ -579,4 +595,5 @@ $('amma-del').addEventListener('click', async () => {
 
 // Start last, once every part of the app above is defined.
 dress();
+applyLang();
 renderHome();
