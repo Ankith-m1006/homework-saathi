@@ -60,6 +60,7 @@ function renderHome() {
   const days = new Set(diary.map((e) => new Date(e.at).toDateString()));
   const dots = [4, 3, 2, 1, 0].map((k) => { const x = new Date(); x.setDate(x.getDate() - k); return { on: days.has(x.toDateString()), today: k === 0 }; });
   const n = dots.filter((x) => x.on).length;
+  $('try-answers').textContent = 'a sample answer sheet';
   renderKids();
   renderWeek();
   renderRevision();
@@ -78,6 +79,14 @@ document.querySelectorAll('[data-soon]').forEach((b) => b.addEventListener('clic
 
 // ---------- photo flow ----------
 $('snap').addEventListener('click', () => $('file').click());
+// Samples for people trying the app without homework at hand (judges on a laptop). Results are cached on the server.
+async function trySample(path, flow) { const b = await (await fetch(path)).blob(); run(new File([b], path.split('/').pop(), { type: 'image/png' }), flow, { raw: true }); }
+$('try-page').addEventListener('click', () => trySample('samples/worksheet.png', 'explain'));
+$('try-answers').addEventListener('click', async () => {
+  // the sample answers belong to the sample page: make sure it is in the diary first, so the check knows the questions
+  if (!store.get(dk(), []).some((d) => d.result?.topic_en && /fraction/i.test(d.result.topic_en))) { $('try-answers').textContent = 'first opening the sample page…'; await trySample('samples/worksheet.png', 'explain'); return; }
+  trySample('samples/answers.png', 'check');
+});
 $('file').addEventListener('change', async (e) => {
   const f = e.target.files?.[0];
   e.target.value = '';
@@ -94,14 +103,14 @@ async function shrink(file, max = 2000) {
   return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
 }
 
-async function run(file, flow = 'explain') {
+async function run(file, flow = 'explain', { raw = false } = {}) {
   show('work');
   $('w-err').hidden = true;
   $('w-thumb').src = URL.createObjectURL(file);
   $('steps').querySelectorAll('li[data-flow]').forEach((li) => { li.hidden = li.dataset.flow !== flow; });
   setStage('reading', flow);
   try {
-    const blob = await shrink(file).catch(() => file);
+    const blob = raw ? file : await shrink(file).catch(() => file);
     const ws = flow === 'check' ? (store.get(dk(), []).find((d) => d.kind !== 'answer_sheet' && d.result?.pageId)?.result.pageId || '') : '';
     const r = await fetch(`/api/${flow}?lang=${encodeURIComponent(lang.value)}${ws ? '&ws=' + ws : ''}`, { method: 'POST', headers: { 'content-type': blob.type || 'image/jpeg' }, body: blob });
     const j = await r.json();
