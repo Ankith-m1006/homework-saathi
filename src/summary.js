@@ -1,0 +1,60 @@
+// Feature 10: the weekly voice summary. Built only from the diary facts the app sends (days, topics, scores,
+// weak spots, words learned). Sarvam 105B writes it in the parent's language; any number in the text that is not
+// in the facts makes us retry, then fall back to a plain template. Bulbul reads it aloud.
+import * as sarvam from './sarvam.js';
+import { LANGS } from './explain.js';
+
+export function cleanFacts(f = {}) {
+  const n = (x, max = 1000) => Math.max(0, Math.min(max, Math.round(Number(x) || 0)));
+  const str = (x, len = 60) => String(x ?? '').slice(0, len);
+  const checks = (f.checks || []).slice(0, 12).map((c) => ({ right: n(c.right, 50), of: n(c.of, 50) }));
+  return {
+    totals: { pages: (f.pages || []).slice(0, 12).length, answers_right: checks.reduce((a, c) => a + c.right, 0), answers_checked: checks.reduce((a, c) => a + c.of, 0) },
+    child: str(f.child || '', 30),
+    days_done: n(f.days_done, 7),
+    pages: (f.pages || []).slice(0, 12).map((p) => ({ subject: str(p.subject, 20), topic: str(p.topic) })),
+    checks,
+    weak: (f.weak || []).slice(0, 5).map((w) => ({ concept: str(w.concept), missed: n(w.missed, 50) })),
+    practice: (f.practice || []).slice(0, 10).map((p) => ({ concept: str(p.concept), right: n(p.right, 10), of: n(p.of, 10) })),
+    words_met: n(f.words_met, 200),
+    words_right_in_quiz: n(f.words_right_in_quiz ?? f.words_known, 200),
+  };
+}
+
+const numbersIn = (t) => (String(t).match(/\d+/g) || []).map(Number);
+export function onlyKnownNumbers(text, facts) {
+  const allowed = new Set([0, 1, 2, 7, ...numbersIn(JSON.stringify(facts))]);
+  return numbersIn(text).every((x) => allowed.has(x));
+}
+
+export function template(f, L) {
+  // English fallback, translated afterwards: always true to the facts.
+  const right = f.checks.reduce((a, c) => a + c.right, 0), of = f.checks.reduce((a, c) => a + c.of, 0);
+  const parts = [`This week you did homework together on ${f.days_done} day${f.days_done === 1 ? '' : 's'}.`];
+  if (f.pages.length) parts.push(`You went through ${f.pages.length} page${f.pages.length === 1 ? '' : 's'}, including ${f.pages.slice(0, 2).map((p) => p.topic).join(' and ')}.`);
+  if (of) parts.push(`In the answers we checked, ${right} of ${of} were right.`);
+  if (f.weak.length) parts.push(`Next week, practise ${f.weak[0].concept}.`);
+  if (f.words_met) parts.push(`You met ${f.words_met} new school word${f.words_met === 1 ? '' : 's'}.`);
+  return parts.join(' ');
+}
+
+export async function weeklySummary(rawFacts, { lang = 'kn-IN' } = {}) {
+  const f = cleanFacts(rawFacts);
+  const L = LANGS[lang] || 'Kannada';
+  let text = null, source = 'model';
+  for (let attempt = 0; attempt < 2 && !text; attempt++) {
+    const { text: t } = await sarvam.chat({
+      maxTokens: 1500, reasoning: 'none', temperature: attempt ? 0.2 : 0.5,
+      messages: [
+        { role: 'system', content: `Write a warm 1-minute spoken summary (about 120 words) for a parent, in simple spoken ${L}, about their child's homework week.
+Use ONLY the facts given. Do not add any number, topic or event that is not in the facts. Write every number in digits (4, not four).
+Speak TO the parent as "you". The child did the homework; the parent learned the school words ("you met 6 new words"). Order: days done, what went well, what to practise next week (from weak), the parent's own new school words. End with one line of encouragement for the parent. No lists, no headings, no symbols.` },
+        { role: 'user', content: JSON.stringify(f) },
+      ],
+    });
+    if (t && onlyKnownNumbers(t, f)) text = t.trim(); else console.log("[summary] rejected:", (t || "").replace(/\s+/g, " ").slice(0, 200));
+  }
+  if (!text) { source = 'template'; text = lang.startsWith('en') ? template(f, L) : await sarvam.translate(template(f, L), lang); }
+  const voice = await sarvam.speak(text, { language: lang });
+  return { text, source, audio: voice.audio.toString('base64'), audioType: voice.type };
+}

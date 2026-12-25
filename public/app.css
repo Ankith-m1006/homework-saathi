@@ -352,3 +352,5 @@ body{margin:0;background:var(--sf-2)}
 .verdict{border-radius:var(--r-xl);padding:10px 12px;text-align:left;font-size:14px}
 .verdict.right{background:var(--green-100);color:var(--green-700)}.verdict.almost{background:var(--yellow-100);color:var(--yellow-900)}.verdict.wrong{background:var(--red-50);color:var(--red-500)}
 .verdict .kn{display:block;font-weight:600;margin-top:2px;color:var(--black)}
+.spot.sum{background:var(--g-blue-l);box-shadow:inset 0 0 0 1px var(--indigo-200)}
+.spot.sum .said{display:block;margin-top:6px;font-family:var(--kn);font-size:13.5px;line-height:1.6;color:var(--black)}

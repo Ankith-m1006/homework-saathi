@@ -9,6 +9,7 @@ import { explainPage, LANGS } from './src/explain.js';
 import { checkAnswers } from './src/check.js';
 import { translatePage } from './src/pagetr.js';
 import { askQuestion } from './src/ask.js';
+import { weeklySummary } from './src/summary.js';
 
 loadEnv();
 const PORT = Number(process.env.PORT || 5180);
@@ -120,7 +121,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 202, { id });
     }
     // Features 8 and 9: quick JSON calls (a few seconds each), answered directly.
-    if (req.method === 'POST' && ['/api/practice', '/api/practice/check', '/api/word/check'].includes(url.pathname)) {
+    if (req.method === 'POST' && ['/api/practice', '/api/practice/check', '/api/word/check', '/api/summary'].includes(url.pathname)) {
       let j; try { j = JSON.parse((await body(req)).toString('utf8')); } catch { return send(res, 400, { error: 'Bad request' }); }
       const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
       try {
@@ -128,6 +129,7 @@ const server = http.createServer(async (req, res) => {
           if (!j.concept) return send(res, 400, { error: 'Which topic?' });
           return send(res, 200, await makePractice({ concept: String(j.concept).slice(0, 80), examples: (j.examples || []).map((x) => String(x).slice(0, 200)), lang }));
         }
+        if (url.pathname === '/api/summary') return send(res, 200, await weeklySummary(j.facts || {}, { lang }));
         if (url.pathname === '/api/practice/check') return send(res, 200, { items: await checkPractice(Array.isArray(j.items) ? j.items : []) });
         if (!j.word || !j.answer) return send(res, 400, { error: 'Say or type what the word means.' });
         return send(res, 200, await checkWord({ word: String(j.word).slice(0, 60), meaning: String(j.meaning || '').slice(0, 200), answer: String(j.answer).slice(0, 300) }));

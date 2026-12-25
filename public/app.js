@@ -332,6 +332,7 @@ function renderWeek() {
   const spots = weakSpots();
   $('spots').hidden = !spots.length;
   if (spots.length) $('spots').innerHTML = `<b><span class="kn">ಅಭ್ಯಾಸ ಬೇಕಾದದ್ದು</span> · Weak spots</b><span>${esc(spots[0].concept)}: missed ${spots[0].count} time${spots[0].count > 1 ? 's' : ''} this week${spots.length > 1 ? ` · +${spots.length - 1} more` : ''}. Tap for 3 practice questions.</span>`;
+  $('summary').hidden = !wk.length;
   const words = wordBank();
   $('wordbank').hidden = !words.length;
   if (words.length) $('wordbank').innerHTML = `<b><span class="kn">ನನ್ನ ಪದಗಳು</span> · Your word bank</b><span>${words.length} English school words this week. 1-minute quiz.</span>`;
@@ -384,6 +385,34 @@ $('p-check').addEventListener('click', async () => {
     $('p-st').textContent = `${right} of ${res.length} right.${right === res.length ? ' Well done!' : ' For a wrong one, ask your child to show it with rotis or coins.'}`;
     const log = store.get('practiceLog', []); log.unshift({ at: Date.now(), concept: practice.concept, right, of: res.length }); store.set('practiceLog', log.slice(0, 50));
   } catch (e) { $('p-st').textContent = e.message; }
+});
+
+// ---------- feature 10: this week in 1 minute (only from the diary) ----------
+function weekFacts() {
+  const wk = thisWeek();
+  const days = new Set(wk.map((d) => new Date(d.at).toDateString())).size;
+  const score = store.get('wordScore', {});
+  const words = wordBank();
+  return {
+    days_done: days,
+    pages: wk.filter((d) => d.kind !== 'answer_sheet').map((d) => ({ subject: d.subject, topic: d.topic_en })),
+    checks: wk.filter((d) => d.kind === 'answer_sheet' && !d.result.noAnswers).map((d) => ({ right: d.result.right, of: d.result.of })),
+    weak: weakSpots().map((w) => ({ concept: w.concept, missed: w.count })),
+    practice: store.get('practiceLog', []).filter((p) => Date.now() - p.at < WEEK).map((p) => ({ concept: p.concept, right: p.right, of: p.of })),
+    words_met: words.length,
+    words_right_in_quiz: words.filter((w) => (score[w.en.toLowerCase()] || 0) > 0).length,
+  };
+}
+let sumBusy = false;
+$('summary').addEventListener('click', async () => {
+  if (sumBusy) return; sumBusy = true;
+  $('sum-t').textContent = 'Making your summary…';
+  try {
+    const j = await postJSON(`/api/summary?lang=${encodeURIComponent(lang.value)}`, { facts: weekFacts() });
+    $('sum-t').innerHTML = `Playing · tap to hear again<span class="said">${esc(j.text)}</span>`;
+    stopAudio(); const a = $('sum-audio'); a.src = `data:${j.audioType};base64,${j.audio}`; a.play().catch(() => {});
+  } catch (e) { $('sum-t').textContent = e.message; }
+  sumBusy = false;
 });
 
 // ---------- feature 9: the parent's word bank ----------

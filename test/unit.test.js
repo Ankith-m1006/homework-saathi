@@ -113,3 +113,12 @@ test('practice drops repeats of the example and tidies numbering', async () => {
   setChatForTests(null);
   assert.deepEqual(r.items.map((i) => i.question), ['Which is bigger, 1/2 or 1/4?']);
 });
+
+import { onlyKnownNumbers, cleanFacts, template } from '../src/summary.js';
+test('weekly summary may only use numbers from the diary', () => {
+  const f = cleanFacts({ days_done: 4, checks: [{ right: 3, of: 5 }], words_met: 6 });
+  assert.equal(onlyKnownNumbers('4 ದಿನ, 5 ರಲ್ಲಿ 3 ಸರಿ, 6 ಪದಗಳು', f), true);
+  assert.equal(onlyKnownNumbers('ಈ ವಾರ 9 ದಿನ', f), false);
+  assert.match(template(f), /4 days/);
+  assert.match(template(f), /3 of 5/);
+});
