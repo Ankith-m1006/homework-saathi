@@ -102,18 +102,20 @@ export const PAGE_KINDS = [
 ];
 
 export async function visionClassify(buf, { filename = 'page.jpg', mime = 'image/jpeg' } = {}) {
-  const job = await call('/doc-ai/v1/job/classify', {
-    form: fileForm(buf, filename, mime, {
-      categories: PAGE_KINDS,
-      instructions: 'Classify a photo a parent took of their child\'s school work.',
-      review_policy: { min_class_confidence: 0.6 },
-    }),
-  });
+  // Classify takes one JSON form field `request` holding config.categories; results come from /results, not a ZIP.
+  const f = new FormData();
+  f.append('file', new Blob([buf], { type: mime }), filename);
+  f.append('request', JSON.stringify({ config: {
+    categories: PAGE_KINDS,
+    instructions: "Classify a photo a parent took of their child's school work.",
+    unmatched_behavior: 'other',
+    review_policy: { min_class_confidence: 0.6 },
+  } }));
+  const job = await call('/doc-ai/v1/job/classify', { form: f });
   const id = job.job_id || job.id;
   await waitJob(id);
-  const files = await jobResult(id);
-  const txt = Object.values(files).map((b) => b.toString('utf8')).find((t) => t.trim().startsWith('{') || t.trim().startsWith('['));
-  return { jobId: id, raw: txt ? JSON.parse(txt) : null };
+  const raw = await call(`/doc-ai/v1/job/${id}/results`, { method: 'GET' });
+  return { jobId: id, raw };
 }
 
 // ---------- Sarvam 105B ----------
@@ -136,7 +138,10 @@ export async function speak(text, { language = 'kn-IN', speaker, pace = 0.95 } =
   const r = await call('/text-to-speech', {
     json: { text: text.slice(0, 2500), language_code: language, model: MODELS.tts, speaker: speaker || VOICES[language], pace, output_audio_codec: 'mp3', enable_preprocessing: true },
   });
-  return Buffer.from(r.audios[0], 'base64');
+  const audio = Buffer.from(r.audios[0], 'base64');
+  // The docs say WAV by default; we ask for mp3. Report what actually came back.
+  const type = audio.subarray(0, 4).toString() === 'RIFF' ? 'audio/wav' : 'audio/mpeg';
+  return { audio, type };
 }
 
 // ---------- Language tools ----------

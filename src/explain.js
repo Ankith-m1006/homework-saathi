@@ -68,25 +68,26 @@ export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', 
   ]);
   mark('vision');
   const kind = pickKind(sorted.raw) || 'worksheet';
+  const sortedBy = sorted.raw?.result ? { type: sorted.raw.result.type, confidence: sorted.raw.result.confidence, reasoning: sorted.raw.result.reasoning } : null;
 
   stage('explaining');
   const { data, usage } = await sarvam.chat({ messages: explainPrompt(parsed.markdown, kind, lang), schema: EXPLAIN_SCHEMA, maxTokens: 3000 });
   mark('explain');
 
   stage('voicing');
-  const [audio, terms] = await Promise.all([
+  const [voice, terms] = await Promise.all([
     sarvam.speak(data.spoken, { language: lang }),
     Promise.all((data.terms || []).slice(0, 6).map(async (t) => ({ ...t, script: await sarvam.transliterate(t.en, lang).catch(() => '') }))),
   ]);
   mark('voice');
 
-  return { kind, classify: sorted, page: parsed.markdown, lang, ...data, terms, audio: audio.toString('base64'), usage, timings };
+  return { kind, classify: sortedBy, page: parsed.markdown, lang, ...data, terms, audio: voice.audio.toString('base64'), audioType: voice.type, usage, timings };
 }
 
 // Classify output shape is not documented in detail; accept the common forms.
 export function pickKind(raw) {
   if (!raw) return null;
   const r = Array.isArray(raw) ? raw[0] : raw;
-  const c = r?.label || r?.type || r?.class || r?.category || r?.predicted_class || r?.result?.label || r?.pages?.[0]?.label;
+  const c = r?.result?.type || r?.label || r?.type || r?.class || r?.category || r?.predicted_class || r?.result?.label || r?.pages?.[0]?.label;
   return typeof c === 'string' ? c.toLowerCase() : null;
 }

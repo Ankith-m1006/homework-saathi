@@ -125,7 +125,7 @@ function openLesson(r) {
   $('l-page').textContent = r.page || '';
   $('l-meta').textContent = r.timings ? `Photo to voice: ${(r.timings.voice / 1000).toFixed(1)} s${r.cached ? ' (saved earlier)' : ''}` : '';
   $('l-play').hidden = !r.audio;
-  if (r.audio) audio.src = 'data:audio/mpeg;base64,' + r.audio;
+  if (r.audio) audio.src = `data:${r.audioType || 'audio/mpeg'};base64,` + r.audio;
   show('lesson');
 }
 

@@ -22,6 +22,7 @@ test('pickKind accepts common classify shapes', () => {
   assert.equal(pickKind({ label: 'Worksheet' }), 'worksheet');
   assert.equal(pickKind([{ type: 'textbook' }]), 'textbook');
   assert.equal(pickKind({ pages: [{ label: 'answer_sheet' }] }), 'answer_sheet');
+  assert.equal(pickKind({ type: 'classify', result: { type: 'textbook', confidence: 0.97 } }), 'textbook');
   assert.equal(pickKind(null), null);
 });
 
