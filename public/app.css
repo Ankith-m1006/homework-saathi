@@ -319,17 +319,12 @@ body{margin:0;background:var(--sf-2)}
 @media (prefers-reduced-motion:no-preference){.mic.rec{animation:ring 1s ease-in-out infinite}@keyframes ring{50%{box-shadow:0 0 0 14px #ffffffb3,0 0 0 15px var(--orange-200),0 0 0 30px #ffffff59,0 0 0 31px var(--orange-100)}}}
 .mic{touch-action:none;-webkit-user-select:none;user-select:none}
 
-/* Mic, Sarvam style: glass motif tile, spectrum ring that breathes with the voice level (--lvl 0..1). */
-.mic2{--lvl:0;position:relative;width:96px;height:96px;border:none;padding:0;background:none;cursor:pointer;display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;border-radius:50%}
-.mic2 .ring2{position:absolute;inset:-10px;border-radius:50%;background:conic-gradient(from 200deg,var(--indigo-950),var(--indigo-700),var(--indigo-300),var(--orange-200),var(--orange-500),var(--orange-800),var(--indigo-950));
-  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));opacity:.55;transform:scale(calc(1 + var(--lvl) * .22));transition:transform 80ms linear,opacity var(--d-normal) var(--ease-std)}
-.mic2 .face{position:relative;width:96px;height:96px;border-radius:50%;overflow:hidden;box-shadow:inset 0 1px #ffffffb3,0 14px 30px -14px #212191a6,0 0 0 1px #4250d526}
-.mic2 .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.mic2 .glyph{position:absolute;inset:22px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#ffffff2e;box-shadow:inset 0 1px #ffffff80,0 4px 12px #11115b33;backdrop-filter:blur(2px)}
-.mic2:active .face{transform:scale(.96)}
-.mic2.rec .ring2{opacity:1}
-.mic2.rec .glyph{background:linear-gradient(180deg,#f7b77d,var(--orange-700));box-shadow:inset 0 1px #ffffffa0,0 0 0 6px #feede6aa}
-@media (prefers-reduced-motion:reduce){.mic2 .ring2{transform:none}}
+/* Mic (option B, chosen 25 Dec): Sarvam indigo, flat, one soft halo; orange while speaking, halo grows with the voice level (--lvl). */
+.mic2{--lvl:0;width:80px;height:80px;border:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;
+  background:linear-gradient(180deg,var(--indigo-600),var(--indigo-800));box-shadow:0 10px 24px -10px #3333cc99,0 0 0 8px var(--indigo-100);transition:background var(--d-normal) var(--ease-std),box-shadow 80ms linear}
+.mic2:active{transform:scale(.96)}
+.mic2.rec{background:linear-gradient(180deg,var(--orange-500),var(--orange-800));box-shadow:0 10px 24px -10px #e6651b99,0 0 0 calc(8px + var(--lvl) * 10px) var(--orange-100),0 0 0 calc(16px + var(--lvl) * 14px) #feede680}
+@media (prefers-reduced-motion:reduce){.mic2.rec{box-shadow:0 10px 24px -10px #e6651b99,0 0 0 8px var(--orange-100)}}
 .micwrap{gap:22px;padding-top:18px;padding-bottom:10px}
 .term{border:none;font:inherit;text-align:left;cursor:pointer;color:inherit}
 .term:active{transform:scale(.97)}
@@ -348,7 +343,7 @@ body{margin:0;background:var(--sf-2)}
 .spotrow.on{font-weight:650}
 .quiz{align-items:stretch;text-align:center;gap:10px}
 .qword{font-family:var(--display);font-size:40px;line-height:1.1;color:var(--indigo-900)}
-.mic2.small{width:64px;height:64px}.mic2.small .face{width:64px;height:64px}.mic2.small .glyph{inset:14px}
+.mic2.small{width:60px;height:60px}
 .verdict{border-radius:var(--r-xl);padding:10px 12px;text-align:left;font-size:14px}
 .verdict.right{background:var(--green-100);color:var(--green-700)}.verdict.almost{background:var(--yellow-100);color:var(--yellow-900)}.verdict.wrong{background:var(--red-50);color:var(--red-500)}
 .verdict .kn{display:block;font-weight:600;margin-top:2px;color:var(--black)}
