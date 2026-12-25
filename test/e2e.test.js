@@ -226,3 +226,32 @@ test('a bad key gives a plain error', async () => {
   const r = await fetch(`http://127.0.0.1:${FAKE}/text-lid`, { method: 'POST' });
   assert.equal(r.status, 403);
 });
+
+test("teacher's note: spoken diary note -> Dictate with output_rules -> dated items -> Bulbul says it back", async () => {
+  calls.length = 0;
+  const r = await fetch(u('/api/note?lang=kn-IN&today=2026-12-25'), { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: Buffer.alloc(3000, 1) });
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.match(j.heard, /ಟೆಸ್ಟ್/);
+  assert.deepEqual(j.items.map((x) => [x.kind, x.date]), [['test', '2027-01-05'], ['bring', '2026-12-26']]); // empty item dropped
+  assert.ok(j.audio);
+  const d = calls.find((c) => c.path === '/v2/dictate');
+  assert.match(d.body, /name="output_rules"/);
+  assert.match(d.body, /Today is 2026-12-25/);
+  assert.ok(!calls.some((c) => c.path === '/v2/dictate/')); // no trailing slash (307 to http)
+  assert.equal((await fetch(u('/api/note'), { method: 'POST', headers: { 'content-type': 'text/plain' }, body: 'x' })).status, 415);
+  assert.equal((await fetch(u('/api/note'), { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: 'x' })).status, 400);
+});
+
+test("teacher's note: a noted test finds the diary pages to revise (Token Factory embeddings)", async () => {
+  calls.length = 0;
+  const r = await fetch(u('/api/note/match'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ note: 'Maths: Fractions unit test', topics: ['Maths: Fractions', 'EVS: Plants around us'] }) });
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.scores.length, 2);
+  const e = calls.find((c) => c.path === '/v2/embeddings');
+  assert.match(e.body, /embeddinggemma-2/);
+  assert.match(e.body, /task: search result \| query: Maths: Fractions unit test/);
+  assert.match(e.body, /title: none \| text: EVS: Plants around us/);
+  assert.equal((await fetch(u('/api/note/match'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 400);
+});

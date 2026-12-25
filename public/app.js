@@ -80,6 +80,7 @@ function renderHome() {
   renderWeek();
   renderTeachCard();
   renderRevision();
+  renderNotes();
   $('streak').hidden = diary.length === 0;
   $('empty').hidden = diary.length > 0;
   $('dots').innerHTML = dots.map((x) => `<i class="${x.on ? (x.today ? 'today' : 'on') : ''}"></i>`).join('');
@@ -651,6 +652,69 @@ function renderTeachCard() {
   $('teach-t').textContent = `${T().teachScore(log[0].covered, log[0].of)} · ${log[0].topic}`;
 }
 $('teachcard').addEventListener('click', () => { const l = latestLesson(); if (l) openTeach(l); });
+
+// ---------- Teacher's note: Sarvam Dictate turns the spoken diary note into dated reminders ----------
+const nk = () => `notes:${currentChild().id}`;
+const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function dayLabel(date) {
+  if (!date) return 'no day said';
+  const d = new Date(date + 'T00:00:00'), t = new Date(isoDay() + 'T00:00:00');
+  const n = Math.round((d - t) / 864e5);
+  const s = d.toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' });
+  return n === 0 ? `today, ${s}` : n === 1 ? `tomorrow, ${s}` : n > 1 ? `${s} · in ${n} days` : `${s} · passed`;
+}
+const KIND_EN = { test: 'Test', bring: 'Bring', homework: 'Homework', other: 'Note' };
+function upcomingNotes() {
+  const today = isoDay();
+  return store.get(nk(), []).filter((x) => !x.date || x.date >= today).sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : 1);
+}
+function renderNotes() {
+  const list = upcomingNotes();
+  $('n-list').innerHTML = list.slice(0, 5).map((x) => `<li><span class="k ${esc(x.kind)}">${esc(KIND_EN[x.kind] || 'Note')}</span>
+    <span class="w">${esc(x.subject ? x.subject + ': ' : '')}${esc(x.what)}${x.what_local ? `<small>${esc(x.what_local)}</small>` : ''}
+      <span class="d">${esc(dayLabel(x.date))}${x.kind === 'test' && x.topics?.length ? ` · <button class="linkbtn2 rv" type="button" data-rev="${esc(x.id)}">Revise ${esc(x.topics.map((t) => t.split(': ')[1]).join(', '))}</button>` : ''}</span></span>
+    <button class="x" type="button" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.what)}">×</button></li>`).join('');
+  $('n-list').querySelectorAll('[data-rev]').forEach((b) => b.addEventListener('click', () => {
+    const x = store.get(nk(), []).find((y) => y.id === b.dataset.rev); if (!x) return;
+    const pages = store.get(dk(), []).filter((d) => d.kind !== 'answer_sheet' && d.result?.page && x.topics.includes(`${d.subject}: ${d.topic_en}`));
+    const examples = pages.flatMap((d) => String(d.result.page).split('\n').map((l) => l.trim()).filter((l) => /^(\d+|[a-e])[.)]\s+\S/.test(l) && /\?|_{2,}|\.{3,}/.test(l)).slice(0, 4)).slice(0, 8);
+    openPracticeFor({ concept: `revision of ${x.topics.map((t) => t.split(': ')[1]).join(', ')} for ${x.what}`, examples, title: 'Before the test' });
+  }));
+  matchNotes(list);
+  $('n-list').querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => { store.set(nk(), store.get(nk(), []).filter((x) => x.id !== b.dataset.id)); renderNotes(); }));
+}
+// a noted test -> which diary pages to revise (Token Factory embeddings), asked once per test
+async function matchNotes(list) {
+  const topics = [...new Set(store.get(dk(), []).filter((d) => d.kind !== 'answer_sheet' && d.result?.page).map((d) => `${d.subject}: ${d.topic_en}`))];
+  const todo = list.filter((x) => x.kind === 'test' && !x.topics && topics.length);
+  if (!todo.length) return;
+  let changed = false;
+  const all = store.get(nk(), []);
+  for (const x of todo) {
+    try {
+      const r = await fetch('/api/note/match', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ note: `${x.subject ? x.subject + ': ' : ''}${x.what}`, topics }) });
+      if (!r.ok) continue;
+      const j = await r.json(); const y = all.find((z) => z.id === x.id); if (y) { y.topics = j.topics; changed = true; }
+    } catch {}
+  }
+  if (changed) { store.set(nk(), all); renderNotes(); }
+}
+holdToTalk($('n-mic'), $('n-st'), 'Hold and say another note', async (blob) => {
+  $('n-st').textContent = 'Writing it down…';
+  try {
+    const r = await fetch(`/api/note?lang=${lang.value}&today=${isoDay()}`, { method: 'POST', headers: { 'content-type': blob.type || 'audio/webm' }, body: blob });
+    const j = await r.json();
+    if (!r.ok) { $('n-st').textContent = j.error || 'That did not work. Try again.'; return; }
+    if (j.tooShort || !j.items?.length) { $('n-st').textContent = j.heard ? 'I heard you, but found no test, task or date in it. Try again.' : "I couldn't hear a note. Hold the button and speak."; return; }
+    $('n-heard').hidden = false; $('n-heard').textContent = `“${j.heard}”`;
+    const all = store.get(nk(), []);
+    for (const x of j.items) if (!all.some((y) => y.what === x.what && y.date === x.date)) all.push({ ...x, id: Math.random().toString(36).slice(2, 9), at: Date.now() });
+    store.set(nk(), all.slice(-30));
+    renderNotes();
+    $('n-st').textContent = `Noted ${j.items.length} thing${j.items.length === 1 ? '' : 's'}. Hold to add another.`;
+    if (j.audio) { const a = $('n-audio'); a.src = `data:${j.audioType};base64,${j.audio}`; a.play().catch(() => {}); }
+  } catch { $('n-st').textContent = 'No connection. Try again.'; }
+});
 
 // Start last, once every part of the app above is defined.
 dress();

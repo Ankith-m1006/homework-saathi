@@ -91,6 +91,15 @@ export function fakeSarvam() {
         });
         return json(200, { model: 'sarvam-prism', answers, usage: { input_tokens: 400, output_tokens: 0 } });
       }
+      if (p === '/v2/dictate') {
+        if (!/name="file"/.test(body)) return json(400, { error: { type: 'invalid_request_error', message: 'file is required' } });
+        const rules = /name="output_rules"\r\n\r\n([\s\S]*?)\r\n--/.exec(bodyU)?.[1] || '';
+        const today = /Today is (\d{4}-\d{2}-\d{2})/.exec(rules)?.[1]; const tmr = /"tomorrow" is (\d{4}-\d{2}-\d{2})/.exec(rules)?.[1];
+        const heard = 'ಟೀಚರ್ ಹೇಳಿದ್ರು, ಜನವರಿ 5ಕ್ಕೆ ಫ್ರಾಕ್ಷನ್ಸ್ ಯೂನಿಟ್ ಟೆಸ್ಟ್ ಇದೆ. ನಾಳೆ ಚಾರ್ಟ್ ಪೇಪರ್ ತರಬೇಕು.';
+        const out = rules ? { text: JSON.stringify({ items: [{ kind: 'test', subject: 'Maths', what: 'Fractions unit test', what_local: 'ಫ್ರಾಕ್ಷನ್ಸ್ ಯೂನಿಟ್ ಟೆಸ್ಟ್', date: '2027-01-05' }, { kind: 'bring', subject: '', what: 'Chart paper', what_local: 'ಚಾರ್ಟ್ ಪೇಪರ್', date: tmr || '' }, { kind: 'weird', what: '' }], say: `ಜನವರಿ 5ಕ್ಕೆ ಟೆಸ್ಟ್. (${today})` }), degraded: null, usage: {} } : undefined;
+        return json(200, { request_id: 'd1', model: 'dictate-v1-2026-11-11', transcript: heard, text: heard, language_code: 'kn-IN', corrections: [], degraded: null, usage: { audio_duration_s: 6.7, words: 12 }, ...(out ? { output: out } : {}) });
+      }
+      if (p === '/v2/embeddings') { const b = JSON.parse(bodyU); const vec = (t) => { const v = new Array(8).fill(0); for (const w of String(t).toLowerCase().split(/\W+/).filter(Boolean)) v[[...w].reduce((a, c) => a + c.charCodeAt(0), 0) % 8] += 1; return v; }; return json(200, { object: 'list', model: b.model, data: (Array.isArray(b.input) ? b.input : [b.input]).map((t, i) => ({ object: 'embedding', index: i, embedding: vec(t) })) }); }
       if (p === '/text-to-speech') return json(200, { request_id: 't1', audios: [WAV.toString('base64')] });
       if (p === '/transliterate') { const b = JSON.parse(bodyU); const map = { Numerator: 'ನ್ಯೂಮರೇಟರ್', Denominator: 'ಡಿನಾಮಿನೇಟರ್' }; return json(200, { request_id: 'x', transliterated_text: map[b.input] || b.input, source_language_code: 'en-IN' }); }
       if (p === '/text-lid') return json(200, { request_id: 'x', language_code: 'kn-IN', script_code: 'Knda' });

@@ -378,3 +378,18 @@ body{margin:0;background:var(--sf-2)}
 .bars{display:flex;gap:4px;align-items:flex-end;height:22px;margin:4px 0}
 .bars i{width:14px;border-radius:3px;background:linear-gradient(180deg,var(--indigo-500),var(--indigo-800));display:block}
 .pt .sub{display:block;margin-top:2px}.pt .kn{display:block}
+
+/* teacher's note (Sarvam Dictate) */
+.notecard{border-radius:16px;padding:12px 14px;background:var(--g-green-l);box-shadow:inset 0 -1px 0 #0000000d;display:flex;flex-direction:column;gap:8px}
+.nc-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nc-top>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.nc-top b{font-weight:600;font-size:14px}.nc-top .sub{font-size:12.5px;color:var(--grey-800)}
+.nc-heard{margin:0;font-family:var(--kn);font-size:13px;line-height:1.55;color:var(--grey-800)}
+.nc-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.nc-list li{display:flex;align-items:flex-start;gap:10px;background:#ffffffb3;border-radius:12px;padding:8px 10px;font-size:13.5px}
+.nc-list .k{font-size:11px;font-weight:650;border-radius:8px;padding:2px 7px;background:var(--indigo-100);color:var(--indigo-900)}
+.nc-list .k.test{background:var(--orange-100);color:var(--orange-900)}
+.nc-list .w{flex:1;min-width:0}.nc-list .w small{display:block;font-family:var(--kn);color:var(--grey-800);font-size:12.5px}
+.nc-list .d{display:block;margin-top:2px;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--grey-800)}
+.nc-list .x{border:none;background:none;cursor:pointer;font:inherit;font-size:16px;color:var(--grey-800);padding:2px 4px}
+.nc-list .rv{font-size:12.5px}

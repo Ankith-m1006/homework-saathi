@@ -28,6 +28,7 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | Now you teach it | The parent explains the page in their own words, as if teaching the child, by voice or typing. Saathi shows which key points they explained, partly explained, left out or got wrong, and speaks one coaching tip. Progress shows on the home screen. |
 | Word bank quiz | "What does *denominator* mean?" The parent answers in their own language, by voice or typing. |
 | This week in 1 minute | A spoken summary in their language, made only from the diary. |
+| Teacher's note | Say what the school diary or teacher said ("fractions test on 5 Jan, bring chart paper tomorrow"). Saathi writes it down as dated reminders, says it back, and links a test to the diary pages to revise. Dates are only what the parent said. |
 | Amma explains in English | With spoken consent, the child hears the page explained in English in the parent's own voice. Off by default, and the voice can be deleted any time. |
 
 ## Which Sarvam product does what
@@ -48,6 +49,8 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | Hints in the parent's language | Sarvam Translate | `sarvam-translate:v1` |
 | Detect the language of typed text | Language ID | `/text-lid` |
 | Roman-typed Kannada or Hindi to native script | Transliteration | `/transliterate` |
+| Teacher's note: spoken note to clean text and dated items (tests, things to bring, homework) | Sarvam Dictate | `/v2/dictate` with `output_rules` (JSON) |
+| Teacher's note: which diary pages a noted test is about | Token Factory embeddings | `embeddinggemma-2`, `/v2/embeddings`, query and document task prefixes |
 | The parent's own voice | Instant voice cloning | `/voices/create`, `/voices/clone` |
 | Prove a cloned clip is marked as AI-made | Watermark detection | `/voices/watermark/detect` |
 
@@ -85,6 +88,8 @@ Two earlier designs failed on these same 3 cases, which is why each point now ge
 | Saaras on a mixed Kannada–English question | Word for word | 1 clip, spoken by Bulbul, not a person |
 | Whole-page translation | 18–21 s | 2 runs |
 | Word quiz judgements | 4 of 4 correct | 4 answers |
+| Teacher's note (Dictate + JSON + Bulbul reply) | 6.7 s Kannada note: both items and both dates right; 2.9–3.7 s | 2 runs, spoken by Bulbul, not a person |
+| Noted test to the right diary page (embeddings) | Right page ranked first for 5 of 5 notes | 5 notes x 8 page topics. Question-level meaning does not separate (numerator vs denominator scored 0.93), so embeddings are used only for topics |
 
 ### Eval 1: synthetic set (`eval/synthetic`, run with `node eval/run.mjs`)
 

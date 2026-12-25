@@ -231,3 +231,12 @@ test('teach-back verdicts: missing, wrong, partly, covered', () => {
   assert.equal(verdictOf(0.9, 0.1, 0.8), 'covered');
   assert.deepEqual(score([{ verdict: 'covered' }, { verdict: 'partly' }, { verdict: 'missing' }, { verdict: 'covered' }]), { covered: 2, partly: 1, of: 4, value: 0.625 });
 });
+
+test('note match: top topic, near ones, nothing under the floor', async () => {
+  const { pickTopics, parseItems } = await import('../src/notes.js');
+  assert.deepEqual(pickTopics(['Fractions', 'Halves', 'Multiplication', 'Plants'], [0.84, 0.80, 0.77, 0.62]), ['Fractions', 'Halves']);
+  assert.deepEqual(pickTopics(['A', 'B'], [0.6, 0.55]), []);
+  assert.deepEqual(parseItems('not json'), { items: [], say: '' });
+  assert.equal(parseItems('{"items":[{"kind":"exam","what":"x","date":"5 Jan"}]}').items[0].kind, 'other');
+  assert.equal(parseItems('{"items":[{"kind":"test","what":"x","date":"5 Jan"}]}').items[0].date, '');
+});

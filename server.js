@@ -12,6 +12,7 @@ import { translatePage } from './src/pagetr.js';
 import { askQuestion } from './src/ask.js';
 import { teachBack } from './src/teachback.js';
 import { weeklySummary } from './src/summary.js';
+import { noteFromVoice, matchTopics } from './src/notes.js';
 import { consentFor, createVoice, voiceOf, deleteVoice, explainForChild } from './src/voiceclone.js';
 
 loadEnv();
@@ -180,6 +181,23 @@ const server = http.createServer(async (req, res) => {
       const keyterms = String(url.searchParams.get('k') || '').split(',').filter(Boolean).slice(0, 20);
       try { const r = await listen(raw, { mime: ct.split(';')[0], keyterms }); return send(res, 200, { text: r.transcript || '', lang: r.language_code }); }
       catch (e) { return send(res, 502, { error: friendly(e) }); }
+    }
+    // Teacher's note: Sarvam Dictate turns the spoken diary note into dated items (tests, things to bring, homework).
+    if (req.method === 'POST' && url.pathname === '/api/note') {
+      const ct = String(req.headers['content-type'] || '');
+      if (!/^audio\//.test(ct)) return send(res, 415, { error: 'Send audio.' });
+      const raw = await body(req);
+      if (raw.length < 800) return send(res, 400, { error: 'That was too short.' });
+      const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
+      const today = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('today') || '') ? new Date(url.searchParams.get('today') + 'T12:00:00Z') : new Date();
+      try { return send(res, 200, await noteFromVoice({ audio: raw, mime: ct.split(';')[0], lang, today })); }
+      catch (e) { console.log('[note]', e.message); return send(res, 502, { error: friendly(e) }); }
+    }
+    if (req.method === 'POST' && url.pathname === '/api/note/match') {
+      let j; try { j = JSON.parse((await body(req)).toString('utf8')); } catch { return send(res, 400, { error: 'Bad request' }); }
+      if (!j.note || !Array.isArray(j.topics)) return send(res, 400, { error: 'Which note?' });
+      try { return send(res, 200, await matchTopics(String(j.note), j.topics)); }
+      catch (e) { console.log('[match]', e.message); return send(res, 502, { error: friendly(e) }); }
     }
     // Feature 11: the parent's own voice, only with spoken consent. Owner = the browser's private session id.
     if (url.pathname.startsWith('/api/voice')) {

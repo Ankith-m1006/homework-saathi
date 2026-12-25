@@ -1,6 +1,7 @@
 // Thin client for the Sarvam AI APIs Homework Saathi uses. The key stays on the server.
 // Products: Sarvam Vision (sarvam-vision-v1: parse, classify, document translation), Sarvam 105B (chat),
-// Bulbul v4 (text-to-speech), Saaras v4 (speech-to-text), transliteration, language ID and translation.
+// Bulbul v4 (text-to-speech), Saaras v4 (speech-to-text), transliteration, language ID and translation,
+// Dictate (spoken note -> text + JSON) and Token Factory embeddings (embeddinggemma-2).
 import { existsSync, readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 
@@ -23,6 +24,7 @@ export const MODELS = {
   stt: 'saaras:v4',
   translate: 'sarvam-translate:v1',
   prism: 'sarvam-prism',
+  embed: 'embeddinggemma-2',
 };
 
 const key = () => {
@@ -245,4 +247,21 @@ export async function listen(audio, { mime = 'audio/webm', language = 'unknown',
 export async function raw(path, form, method = 'POST') {
   if (method === 'DELETE') { const r = await fetch(BASE + path, { method, headers: { 'api-subscription-key': key() }, signal: AbortSignal.timeout(30000) }); if (!r.ok && r.status !== 204) throw new SarvamError(`Sarvam ${path} ${r.status}: ${(await r.text()).slice(0, 200)}`, r.status); return {}; }
   return call(path, { form, timeout: 90000 });
+}
+
+// ---------- Dictate: a spoken note -> finished text + one structured output (output_rules) ----------
+// POST /v2/dictate (multipart; options are form parts, never query params; no trailing slash).
+export async function dictate(audio, { mime = 'audio/webm', language, outputRules } = {}) {
+  const f = new FormData();
+  const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : mime.includes('wav') ? 'wav' : mime.includes('mpeg') ? 'mp3' : 'webm';
+  f.append('file', new Blob([audio], { type: mime }), `note.${ext}`);
+  if (language) f.append('language_code', language);
+  if (outputRules) f.append('output_rules', outputRules);
+  return call('/v2/dictate', { form: f, timeout: 60000 });
+}
+
+// ---------- Token Factory embeddings (embeddinggemma-2): text -> vectors ----------
+export async function embed(texts) {
+  const r = await call('/v2/embeddings', { json: { model: MODELS.embed, input: texts }, timeout: 30000 });
+  return (r.data || []).map((d) => d.embedding);
 }
