@@ -107,7 +107,7 @@ The ground truth is the PDF's own text layer.
 | Measure | Clean page | Phone-style photo |
 |---|---|---|
 | Unique-word recall | 99.6% | 99.6% |
-| Median read time | 8.4 s | 8.4 s |
+| Median read time (photo also sorted by Classify, in parallel) | 4.1 s | 8.4 s |
 
 Photo sorting: 12 pages as textbook and 3 exercise pages as worksheet. Full table: `eval/ncert/OCR-RESULTS.md`.
 
