@@ -193,6 +193,17 @@ test('a cut-off 105B reply is retried, not shown as a crash', async () => {
   assert.equal(fakeFlags.truncateOnce, false);
 });
 
+test('a check that finds no answers is not cached', async () => {
+  const { readdirSync, readFileSync: rf } = await import('node:fs');
+  const dir = new URL('../data/cache-e2e/', import.meta.url);
+  const before = readdirSync(dir).filter((f) => f.startsWith('check-')).length;
+  const saved = fakeFlags.emptyPairs; fakeFlags.emptyPairs = true;
+  const { result } = await run('/api/check', Buffer.concat([page, Buffer.from('blank sheet')]));
+  fakeFlags.emptyPairs = saved;
+  assert.equal(result.noAnswers, true);
+  assert.equal(readdirSync(dir).filter((f) => f.startsWith('check-')).length, before);
+});
+
 test('a bad key gives a plain error', async () => {
   const r = await fetch(`http://127.0.0.1:${FAKE}/text-lid`, { method: 'POST' });
   assert.equal(r.status, 403);

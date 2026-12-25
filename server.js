@@ -46,7 +46,8 @@ function startJob(flow, img, mime, lang, extra = {}) {
   setTimeout(() => jobs.delete(id), 30 * 60 * 1000).unref();
   if (existsSync(file)) { Object.assign(job, { stage: 'done', result: { ...JSON.parse(readFileSync(file, 'utf8')), cached: true } }); return id; }
   FLOWS[flow](img, { mime, lang, ...extra, stage: (s) => { job.stage = s; } })
-    .then((result) => { result.pageId = hash; writeFileSync(file, JSON.stringify(result)); Object.assign(job, { stage: 'done', result }); console.log(`[${flow}] done`, result.timings); })
+    // A check that found no answers may be a one-off bad read: don't cache it, so a retry can do better.
+    .then((result) => { result.pageId = hash; if (!result.noAnswers) writeFileSync(file, JSON.stringify(result)); Object.assign(job, { stage: 'done', result }); console.log(`[${flow}] done`, result.timings); })
     .catch((e) => { Object.assign(job, { stage: 'error', error: friendly(e) }); console.log(`[${flow}] error`, e.status || '', e.message); });
   return id;
 }
