@@ -304,3 +304,9 @@ body{margin:0;background:var(--sf-2)}
 .raw{font-size:12px}.raw summary{cursor:pointer;color:var(--grey-700)}.raw pre{white-space:pre-wrap;font-family:var(--mono);font-size:11px;background:var(--sf-2);border-radius:var(--r-lg);padding:8px;max-height:240px;overflow:auto}
 .term .kn small{font-weight:400;color:var(--grey-700);font-family:var(--kn)}
 .page{display:flex;flex-direction:column;gap:2px;padding-right:90px}
+
+.trpage .md{font-size:15px;line-height:1.7}
+.trpage .md h3{font-size:16px;margin:10px 0 2px}.trpage .md p{margin:4px 0}.trpage .md ol,.trpage .md ul{margin:4px 0;padding-left:20px}
+.trpage .md b{font-weight:650}
+.shimmer{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--grey-200),var(--grey-100),var(--grey-200));background-size:200% 100%;margin:6px 0}
+@media (prefers-reduced-motion:no-preference){.shimmer{animation:sh 1.4s linear infinite}@keyframes sh{to{background-position:-200% 0}}}

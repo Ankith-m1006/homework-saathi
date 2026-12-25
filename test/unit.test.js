@@ -74,3 +74,13 @@ test('pairing output must be grounded in what the child wrote', () => {
   assert.equal(pairsLookReal([{ n: '1', child_answer: '', expected: '' }, { n: 'Q4', child_answer: '', expected: '' }], ocr), false);
   assert.equal(pairsLookReal([], ocr), false);
 });
+
+import { md } from '../public/md.js';
+test('markdown renderer keeps structure and escapes HTML', () => {
+  const h = md('## ಅಭ್ಯಾಸ\n\n1. 6 ರ **ಅರ್ಧ** ಎಷ್ಟು? ____\n2. <img src=x onerror=alert(1)>\n\nText');
+  assert.match(h, /<h3>ಅಭ್ಯಾಸ<\/h3>/);
+  assert.match(h, /<ol><li value="1">6 ರ <b>ಅರ್ಧ<\/b> ಎಷ್ಟು\? ____<\/li>/);
+  assert.match(h, /&lt;img/);
+  assert.doesNotMatch(h, /<img/);
+  assert.match(h, /<p>Text<\/p>/);
+});

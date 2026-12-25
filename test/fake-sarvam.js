@@ -80,6 +80,13 @@ export function fakeSarvam() {
       if (p === '/transliterate') { const b = JSON.parse(body); const map = { Numerator: 'ನ್ಯೂಮರೇಟರ್', Denominator: 'ಡಿನಾಮಿನೇಟರ್' }; return json(200, { request_id: 'x', transliterated_text: map[b.input] || b.input, source_language_code: 'en-IN' }); }
       if (p === '/text-lid') return json(200, { request_id: 'x', language_code: 'kn-IN', script_code: 'Knda' });
       if (p === '/translate') { const b = JSON.parse(body); return json(200, { request_id: 'x', translated_text: `[kn] ${b.input}`, source_language_code: 'en-IN' }); }
+      if (p === '/translate/document/jobs') return json(201, { job_id: 'dt1', upload_url: `http://${req.headers.host}/files/upload/dt1`, expires_in_hours: 24, source_language_code: 'en-IN', target_language_codes: JSON.parse(body).target_language_codes });
+      if (p === '/files/upload/dt1') { kinds.dt1 = body; res.writeHead(201); return res.end(); }
+      if (p === '/translate/document/jobs/dt1/start') return json(200, { job_id: 'dt1', job_state: 'Running', num_chunks: 1 });
+      if (p === '/translate/document/jobs/dt1/live-status') return json(200, { job_id: 'dt1', job_name: 'page.md', job_state: 'Completed', source_language_code: 'en-IN', progress: 100, created_at: 'x', updated_at: 'x' });
+      if (p === '/translate/document/jobs/dt1/export') return json(202, { export_id: 'e1', job_id: 'dt1', target_language_code: url.searchParams.get('lang'), format: 'md', export_state: 'Pending', created_at: 'x' });
+      if (p === '/translate/document/jobs/dt1/export/status') return json(200, { export_id: 'e1', job_id: 'dt1', target_language_code: 'kn-IN', format: 'md', export_state: 'Completed', download_url: `http://${req.headers.host}/files/dt1.md`, created_at: 'x' });
+      if (p === '/files/dt1.md') { res.writeHead(200, { 'content-type': 'text/markdown' }); return res.end('## ಅಧ್ಯಾಯ 4: ಭಿನ್ನರಾಶಿಗಳು (Fractions)\n\n4. 6 ರ ಅರ್ಧ (half) ಎಷ್ಟು? ____\n'); }
       if (p === '/speech-to-text') return json(200, { request_id: 's1', transcript: 'ee fraction andre enu? kelage 4 yaake ide?', language_code: 'kn-IN', language_probability: 0.91 });
       json(404, { error: { message: `fake has no ${p}` } });
     });

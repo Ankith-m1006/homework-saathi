@@ -6,6 +6,7 @@ import { extname, join, normalize } from 'node:path';
 import { loadEnv } from './src/sarvam.js';
 import { explainPage, LANGS } from './src/explain.js';
 import { checkAnswers } from './src/check.js';
+import { translatePage } from './src/pagetr.js';
 
 loadEnv();
 const PORT = Number(process.env.PORT || 5180);
@@ -44,6 +45,19 @@ function startJob(flow, img, mime, lang, extra = {}) {
   return id;
 }
 
+// Jobs whose input is already on the server (no photo upload). Cached by a stable key.
+function startTextJob(key, fn) {
+  const id = randomUUID();
+  const file = join(CACHE, `${key}.json`);
+  const job = { stage: 'working', started: Date.now() };
+  jobs.set(id, job);
+  setTimeout(() => jobs.delete(id), 30 * 60 * 1000).unref();
+  if (existsSync(file)) { Object.assign(job, { stage: 'done', result: { ...JSON.parse(readFileSync(file, 'utf8')), cached: true } }); return id; }
+  fn().then((result) => { writeFileSync(file, JSON.stringify(result)); Object.assign(job, { stage: 'done', result }); console.log(`[${key.split('-')[0]}] done`, result.timings || ''); })
+    .catch((e) => { Object.assign(job, { stage: 'error', error: friendly(e) }); console.log(`[${key}] error`, e.status || '', e.message); });
+  return id;
+}
+
 function friendly(e) {
   if (e.status === 402) return 'The Sarvam credits have run out.';
   if (e.status === 429) return 'Too many requests right now. Try again in a minute.';
@@ -65,6 +79,14 @@ const server = http.createServer(async (req, res) => {
       const ws = /^[a-f0-9]{24}$/.test(url.searchParams.get('ws') || '') ? join(CACHE, `explain-${url.searchParams.get('ws')}.json`) : null;
       const worksheet = flow === 'check' && ws && existsSync(ws) ? JSON.parse(readFileSync(ws, 'utf8')).page || '' : '';
       return send(res, 202, { id: startJob(flow, img, mime, lang, flow === 'check' ? { worksheet } : {}) });
+    }
+    // Feature 2: translate a page explained earlier (by its id), in the background while the parent listens.
+    if (req.method === 'POST' && url.pathname === '/api/translate') {
+      const ws = url.searchParams.get('ws') || '';
+      const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
+      const src = /^[a-f0-9]{24}$/.test(ws) ? join(CACHE, `explain-${ws}.json`) : null;
+      if (!src || !existsSync(src)) return send(res, 404, { error: 'Take the photo again first.' });
+      return send(res, 202, { id: startTextJob(`translate-${ws}-${lang}`, () => translatePage(JSON.parse(readFileSync(src, 'utf8')).page || '', { lang })) });
     }
     if (req.method === 'GET' && url.pathname.startsWith('/api/job/')) {
       const job = jobs.get(url.pathname.slice(9));

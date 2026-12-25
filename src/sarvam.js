@@ -184,3 +184,32 @@ export function unzip(buf) {
 export async function decide({ state, questions }) {
   return call('/v2/systemone', { json: { model: MODELS.prism, state, questions }, timeout: 60000 });
 }
+
+// ---------- Document translation: the whole page in the parent's language, structure kept ----------
+// Flow (docs): create job -> PUT file to upload_url -> start -> poll live-status -> export -> poll export status -> download.
+export const docLang = (l) => (l === 'od-IN' ? 'or-IN' : l); // Odia is or-IN on this API only
+export async function translateDocument(text, { filename = 'page.md', target = 'kn-IN', source = 'en-IN', guidelines, every = 2500, max = 180000, onProgress = () => {} } = {}) {
+  const tgt = docLang(target);
+  const job = await call('/translate/document/jobs', { json: { source_language_code: source, target_language_codes: [tgt], original_filename: filename, genre: 'ACADEMIC', style_guidelines: guidelines } });
+  const up = await fetch(job.upload_url, { method: 'PUT', headers: { 'content-type': filename.endsWith('.md') ? 'text/markdown' : 'text/plain', 'x-ms-blob-type': 'BlockBlob' }, body: text, signal: AbortSignal.timeout(30000) });
+  if (!up.ok) throw new SarvamError(`document upload ${up.status}`, up.status);
+  await call(`/translate/document/jobs/${job.job_id}/start`, {});
+  const t0 = Date.now();
+  for (;;) {
+    const s = await call(`/translate/document/jobs/${job.job_id}/live-status`, { method: 'GET' });
+    onProgress(s.progress || 0);
+    if (s.job_state === 'Completed' || s.job_state === 'PartiallyCompleted') break;
+    if (s.job_state === 'Failed') throw new SarvamError(`document translation failed: ${s.error_message || ''}`, 0, s);
+    if (Date.now() - t0 > max) throw new SarvamError('document translation timed out', 0);
+    await sleep(every);
+  }
+  let ex = await call(`/translate/document/jobs/${job.job_id}/export?lang=${tgt}`, {});
+  while (ex.export_state !== 'Completed') {
+    if (ex.export_state === 'Failed') throw new SarvamError(`export failed: ${ex.error_message || ''}`, 0, ex);
+    if (Date.now() - t0 > max) throw new SarvamError('export timed out', 0);
+    await sleep(1500);
+    ex = await call(`/translate/document/jobs/${job.job_id}/export/status?lang=${tgt}&export_id=${ex.export_id}`, { method: 'GET' });
+  }
+  const r = await fetch(ex.download_url, { signal: AbortSignal.timeout(30000) });
+  return { jobId: job.job_id, text: await r.text(), ms: Date.now() - t0 };
+}

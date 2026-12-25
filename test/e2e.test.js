@@ -81,6 +81,21 @@ test('feature 3: answers -> handwriting parse -> pairs -> Prism -> feedback', as
   assert.equal(Object.keys(prism.questions).length, 5);
 });
 
+test('feature 2: page through Sarvam document translation', async () => {
+  const r = await fetch(u(`/api/translate?lang=kn-IN&ws=${pageId}`), { method: 'POST' });
+  assert.equal(r.status, 202);
+  const { id } = await r.json();
+  let s;
+  for (let i = 0; i < 100; i++) { s = await (await fetch(u('/api/job/' + id))).json(); if (s.stage === 'done' || s.stage === 'error') break; await new Promise((ok) => setTimeout(ok, 50)); }
+  assert.equal(s.stage, 'done', s.error);
+  assert.match(s.result.translated, /ಭಿನ್ನರಾಶಿಗಳು \(Fractions\)/);
+  const create = JSON.parse(calls.find((c) => c.path === '/translate/document/jobs').body);
+  assert.deepEqual(create.target_language_codes, ['kn-IN']);
+  assert.match(create.style_guidelines, /Keep every number/);
+  assert.match(calls.find((c) => c.path === '/files/upload/dt1').body, /half of 6/);
+  assert.equal((await fetch(u('/api/translate?ws=000000000000000000000000'), { method: 'POST' })).status, 404);
+});
+
 test('a bad key gives a plain error', async () => {
   const r = await fetch(`http://127.0.0.1:${FAKE}/text-lid`, { method: 'POST' });
   assert.equal(r.status, 403);

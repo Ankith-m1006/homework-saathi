@@ -1,4 +1,5 @@
 // Homework Saathi front end. No framework: three views, one photo flow.
+import { md } from './md.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const store = {
@@ -134,6 +135,33 @@ function openLesson(r) {
   $('l-play').hidden = !r.audio;
   if (r.audio) audio.src = `data:${r.audioType || 'audio/mpeg'};base64,` + r.audio;
   show('lesson');
+  loadTranslation(r);
+}
+
+let trToken = 0;
+async function loadTranslation(r) {
+  const me = ++trToken;
+  const box = $('l-tr'), st = $('l-tr-st'), body = $('l-tr-body');
+  box.hidden = !r.pageId || (r.lang || '').startsWith('en');
+  if (box.hidden) return;
+  if (r.translated) { body.innerHTML = md(r.translated); st.textContent = 'Numbers and blanks kept as on the page'; return; }
+  body.innerHTML = '<div class="shimmer"></div><div class="shimmer" style="width:80%"></div><div class="shimmer" style="width:60%"></div>';
+  st.textContent = 'Translating the whole page… listen to the explanation meanwhile.';
+  try {
+    const j = await (await fetch(`/api/translate?lang=${encodeURIComponent(r.lang)}&ws=${r.pageId}`, { method: 'POST' })).json();
+    if (!j.id) throw new Error(j.error || 'Could not translate');
+    for (;;) {
+      await new Promise((ok) => setTimeout(ok, 1500));
+      if (me !== trToken) return;
+      const s = await (await fetch('/api/job/' + j.id)).json();
+      if (s.stage === 'error') throw new Error(s.error);
+      if (s.stage === 'done') {
+        r.translated = s.result.translated;
+        const diary = store.get('diary', []); const e = diary.find((d) => d.result?.pageId === r.pageId); if (e) { e.result.translated = r.translated; store.set('diary', diary); }
+        body.innerHTML = md(r.translated); st.textContent = 'Numbers and blanks kept as on the page'; return;
+      }
+    }
+  } catch (e) { if (me === trToken) { body.innerHTML = ''; st.textContent = e.message; } }
 }
 
 $('l-play').addEventListener('click', () => { if (audio.paused) audio.play(); else audio.pause(); });
