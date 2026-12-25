@@ -377,3 +377,4 @@ body{margin:0;background:var(--sf-2)}
 .spot.teachcard{background:var(--g-blue-l);box-shadow:inset 0 0 0 1px var(--indigo-200)}
 .bars{display:flex;gap:4px;align-items:flex-end;height:22px;margin:4px 0}
 .bars i{width:14px;border-radius:3px;background:linear-gradient(180deg,var(--indigo-500),var(--indigo-800));display:block}
+.pt .sub{display:block;margin-top:2px}.pt .kn{display:block}

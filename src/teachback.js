@@ -28,7 +28,7 @@ export async function keyPoints(lesson, lang = 'kn-IN') {
     schema: POINTS_SCHEMA, maxTokens: 2000, temperature: 0, reasoning: 'low',
     messages: [
       { role: 'system', content: `From a primary-school homework page, list the 3 or 4 key points a child must understand, the ones a parent should cover when teaching it.
-Each point is one short sentence about an IDEA from this page (not a single exercise answer). en: the point in plain English. local: the same point in simple spoken ${L}, keeping English school words in English where parents use them.` },
+Each point is one short sentence about an IDEA from this page (not a single exercise answer). en: the point in plain English. local: the same point in simple spoken ${L}. Use ${L} words for everything except the one or two school terms the child must learn (for example numerator, denominator), which stay in English. Do not mix in other English words.` },
       { role: 'user', content: `Topic: ${lesson.topic_en || ''}\nPage:\n"""\n${String(lesson.page || '').slice(0, 6000)}\n"""` },
     ],
   });
