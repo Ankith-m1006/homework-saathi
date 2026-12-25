@@ -229,12 +229,13 @@ export async function translateDocument(text, { filename = 'page.md', target = '
 
 // ---------- Saaras v4 speech-to-text ----------
 // mode codemix: Kannada words in Kannada script, English school words stay English. keyterms: the page's own words.
-export async function listen(audio, { mime = 'audio/webm', language = 'unknown', mode = 'codemix', keyterms = [] } = {}) {
+export async function listen(audio, { mime = 'audio/webm', language = 'unknown', mode = 'codemix', keyterms = [], words = false } = {}) {
   const f = new FormData();
   f.append('file', new Blob([audio], { type: mime }), mime.includes('wav') ? 'ask.wav' : mime.includes('mp4') ? 'ask.m4a' : mime.includes('ogg') ? 'ask.ogg' : 'ask.webm');
   f.append('model', MODELS.stt);
   f.append('mode', mode);
   f.append('language_code', language);
+  if (words) f.append('timestamp_granularity', 'word');
   const terms = [...new Set(keyterms.map((k) => String(k).trim()).filter(Boolean))].slice(0, 50).map((k) => k.slice(0, 64));
   if (terms.length) f.append('keyterms', JSON.stringify(terms));
   return call('/speech-to-text', { form: f, timeout: 60000 });
