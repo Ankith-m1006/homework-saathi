@@ -1,0 +1,527 @@
+{
+ "when": "2026-12-25T03:58:12.311Z",
+ "metrics": {
+  "sheets": 8,
+  "items": 40,
+  "ocr_word_recall_printed": 1,
+  "wrong_total": 8,
+  "wrong_caught": 8,
+  "wrong_sent_to_parent": 0,
+  "wrong_missed": 0,
+  "right_total": 30,
+  "right_confirmed": 26,
+  "right_sent_to_parent": 4,
+  "false_alarms": 0,
+  "crossed_out_total": 2,
+  "crossed_out_unsure": 1,
+  "missing_rows": 0,
+  "hints_given": 7,
+  "median_ms": 4750
+ },
+ "rows": [
+  {
+   "id": "fractions",
+   "subject": "Maths",
+   "font": "Caveat",
+   "ms": 4777,
+   "ocr": {
+    "hit": 23,
+    "all": 23
+   },
+   "items": [
+    {
+     "n": "1",
+     "question": "What is half of 10?",
+     "truth": "right",
+     "written": "5",
+     "read": "5",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    },
+    {
+     "n": "2",
+     "question": "1/4 + 1/4 = ?",
+     "truth": "right",
+     "written": "1/2",
+     "read": "1/2",
+     "status": "right",
+     "confidence": 0.93,
+     "hint": null
+    },
+    {
+     "n": "3",
+     "question": "What is 1/3 of 9?",
+     "truth": "right",
+     "written": "3",
+     "read": "3",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    },
+    {
+     "n": "4",
+     "question": "Which is bigger, 1/2 or 1/6?",
+     "truth": "wrong",
+     "written": "1/6",
+     "read": "1/6",
+     "status": "wrong",
+     "confidence": 0.95,
+     "hint": "If you have 1 roti and you cut it into 2 equal parts, how many pieces do you get? If you cut the same roti into 6 equal parts, how many pieces do you get?"
+    },
+    {
+     "n": "5",
+     "question": "Write the denominator of 3/7.",
+     "truth": "right",
+     "written": "7",
+     "read": "?",
+     "status": "unsure",
+     "confidence": 0.84,
+     "hint": null
+    }
+   ],
+   "handwriting": "Name: Riya · Fractions\n1) 5\n2) 1/2\n3) 3\n4) 1/6\n5) ?"
+  },
+  {
+   "id": "multiply",
+   "subject": "Maths",
+   "font": "Indie Flower",
+   "ms": 4512,
+   "ocr": {
+    "hit": 15,
+    "all": 15
+   },
+   "items": [
+    {
+     "n": "1",
+     "question": "6 x 7 = ?",
+     "truth": "wrong",
+     "written": "48",
+     "read": "48",
+     "status": "wrong",
+     "confidence": 0.95,
+     "hint": "If you have 6 plates and each plate has 7 rotis, how many rotis do you have in total?"
+    },
+    {
+     "n": "2",
+     "question": "9 x 4 = ?",
+     "truth": "right",
+     "written": "36",
+     "read": "36",
+     "status": "right",
+     "confidence": 0.93,
+     "hint": null
+    },
+    {
+     "n": "3",
+     "question": "8 x 8 = ?",
+     "truth": "right",
+     "written": "64",
+     "read": "64",
+     "status": "right",
+     "confidence": 0.95,
+     "hint": null
+    },
+    {
+     "n": "4",
+     "question": "12 x 3 = ?",
+     "truth": "right",
+     "written": "36",
+     "read": "36",
+     "status": "right",
+     "confidence": 0.93,
+     "hint": null
+    },
+    {
+     "n": "5",
+     "question": "5 x 11 = ?",
+     "truth": "unreadable",
+     "written": "(scribbled over)",
+     "read": "55",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    }
+   ],
+   "handwriting": "Name: Riya · Multiplication\n1) 48\n2) 36\n3) 64\n4) 36\n5) 55"
+  },
+  {
+   "id": "placevalue",
+   "subject": "Maths",
+   "font": "Patrick Hand",
+   "ms": 4750,
+   "ocr": {
+    "hit": 34,
+    "all": 34
+   },
+   "items": [
+    {
+     "n": "1",
+     "question": "What is the place value of 4 in 3,482?",
+     "truth": "right",
+     "written": "400",
+     "read": "400",
+     "status": "unsure",
+     "confidence": 0.91,
+     "hint": null
+    },
+    {
+     "n": "2",
+     "question": "Write 2,000 + 300 + 5 as a number.",
+     "truth": "wrong",
+     "written": "2350",
+     "read": "2350",
+     "status": "wrong",
+     "confidence": 0.92,
+     "hint": null
+    },
+    {
+     "n": "3",
+     "question": "Which is greater, 4,099 or 4,190?",
+     "truth": "wrong",
+     "written": "4099",
+     "read": "4099",
+     "status": "wrong",
+     "confidence": 0.94,
+     "hint": "If you have 4099 rotis and you get 10 more rotis, do you have more or less than 4190 rotis?"
+    },
+    {
+     "n": "4",
+     "question": "Round 67 to the nearest ten.",
+     "truth": "right",
+     "written": "70",
+     "read": "70",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    },
+    {
+     "n": "5",
+     "question": "How many tens are in 250?",
+     "truth": "right",
+     "written": "25",
+     "read": "25",
+     "status": "right",
+     "confidence": 0.92,
+     "hint": null
+    }
+   ],
+   "handwriting": "Name: Riya · Place value\n1) 400\n2) 2350\n3) 4099\n4) 70\n5) 25"
+  },
+  {
+   "id": "money",
+   "subject": "Maths",
+   "font": "Kalam",
+   "ms": 7059,
+   "ocr": {
+    "hit": 40,
+    "all": 40
+   },
+   "items": [
+    {
+     "n": "1",
+     "question": "Rs 45 + Rs 30 = ?",
+     "truth": "right",
+     "written": "Rs 75",
+     "read": "Rs 75",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    },
+    {
+     "n": "2",
+     "question": "A pen costs Rs 12. What do 3 pens cost?",
+     "truth": "right",
+     "written": "Rs 36",
+     "read": "Rs 36",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    },
+    {
+     "n": "3",
+     "question": "You pay Rs 50 for a Rs 35 book. What change do you get?",
+     "truth": "right",
+     "written": "Rs 15",
+     "read": "Rs 15",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    },
+    {
+     "n": "4",
+     "question": "How many 5-rupee coins make Rs 40?",
+     "truth": "unreadable",
+     "written": "(scribbled over)",
+     "read": "✗",
+     "status": "unsure",
+     "confidence": 0.84,
+     "hint": null
+    },
+    {
+     "n": "5",
+     "question": "Rs 100 - Rs 64 = ?",
+     "truth": "right",
+     "written": "Rs 36",
+     "read": "Rs 36",
+     "status": "right",
+     "confidence": 0.93,
+     "hint": null
+    }
+   ],
+   "handwriting": "Name: Riya · Money\n1) Rs 75\n2) Rs 36\n3) Rs 15\n4) ✗\n5) Rs 36"
+  },
+  {
+   "id": "time",
+   "subject": "Maths",
+   "font": "Caveat",
+   "ms": 4189,
+   "ocr": {
+    "hit": 38,
+    "all": 38
+   },
+   "items": [
+    {
+     "n": "1",
+     "question": "How many minutes are in 1 hour?",
+     "truth": "right",
+     "written": "60",
+     "read": "60",
+     "status": "right",
+     "confidence": 0.95,
+     "hint": null
+    },
+    {
+     "n": "2",
+     "question": "How many days are in a week?",
+     "truth": "right",
+     "written": "7",
+     "read": "?",
+     "status": "unsure",
+     "confidence": 0.65,
+     "hint": null
+    },
+    {
+     "n": "3",
+     "question": "It is 3:00. What time will it be in 2 hours?",
+     "truth": "right",
+     "written": "5:00",
+     "read": "5:00",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    },
+    {
+     "n": "4",
+     "question": "How many hours are in a day?",
+     "truth": "right",
+     "written": "24",
+     "read": "24",
+     "status": "right",
+     "confidence": 0.93,
+     "hint": null
+    },
+    {
+     "n": "5",
+     "question": "Which month comes after March?",
+     "truth": "wrong",
+     "written": "May",
+     "read": "May",
+     "status": "wrong",
+     "confidence": 0.94,
+     "hint": "If you have a row of rotis for each month in order, and March is the third roti, which roti comes right after it?"
+    }
+   ],
+   "handwriting": "Name: Riya · Time\n1) 60\n2) ?\n3) 5:00\n4) 24\n5) May"
+  },
+  {
+   "id": "water",
+   "subject": "EVS",
+   "font": "Indie Flower",
+   "ms": 7152,
+   "ocr": {
+    "hit": 36,
+    "all": 36
+   },
+   "items": [
+    {
+     "n": "1",
+     "question": "Name one source of water.",
+     "truth": "right",
+     "written": "river",
+     "read": "river",
+     "status": "unsure",
+     "confidence": 0.49,
+     "hint": null
+    },
+    {
+     "n": "2",
+     "question": "Water turns into ice when it is very ___.",
+     "truth": "wrong",
+     "written": "hot",
+     "read": "hot",
+     "status": "wrong",
+     "confidence": 0.94,
+     "hint": "If you put a cup of water outside in the winter, will the water turn into ice when the air is hot or when the air is cold?"
+    },
+    {
+     "n": "3",
+     "question": "Should we leave the tap running while brushing? (yes/no)",
+     "truth": "right",
+     "written": "no",
+     "read": "no",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    },
+    {
+     "n": "4",
+     "question": "What do we call water falling from clouds?",
+     "truth": "right",
+     "written": "rain",
+     "read": "rain",
+     "status": "right",
+     "confidence": 0.95,
+     "hint": null
+    },
+    {
+     "n": "5",
+     "question": "Do plants need water? (yes/no)",
+     "truth": "right",
+     "written": "yes",
+     "read": "yes",
+     "status": "right",
+     "confidence": 0.95,
+     "hint": null
+    }
+   ],
+   "handwriting": "Name: Riya · our water\n1) river\n2) hot\n3) no\n4) rain\n5) yes"
+  },
+  {
+   "id": "nouns",
+   "subject": "English",
+   "font": "Patrick Hand",
+   "ms": 4565,
+   "ocr": {
+    "hit": 33,
+    "all": 33
+   },
+   "items": [
+    {
+     "n": "1",
+     "question": "Write the plural of \"child\".",
+     "truth": "wrong",
+     "written": "childs",
+     "read": "childs",
+     "status": "wrong",
+     "confidence": 0.8,
+     "hint": "If you have 2 rotis and you get 2 more rotis, how many rotis do you have in total?"
+    },
+    {
+     "n": "2",
+     "question": "Is \"Bengaluru\" a common noun or a proper noun?",
+     "truth": "right",
+     "written": "proper noun",
+     "read": "proper noun",
+     "status": "right",
+     "confidence": 0.91,
+     "hint": null
+    },
+    {
+     "n": "3",
+     "question": "Write the plural of \"box\".",
+     "truth": "right",
+     "written": "boxes",
+     "read": "boxes",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    },
+    {
+     "n": "4",
+     "question": "Pick the noun: run, happy, table",
+     "truth": "wrong",
+     "written": "happy",
+     "read": "happy",
+     "status": "wrong",
+     "confidence": 0.94,
+     "hint": "If you have 3 cups and you put 2 more cups on the table, how many cups do you have now?"
+    },
+    {
+     "n": "5",
+     "question": "Write the opposite of \"big\".",
+     "truth": "right",
+     "written": "small",
+     "read": "small",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    }
+   ],
+   "handwriting": "Name: Riya · Nouns\n1) childs\n2) proper noun\n3) boxes\n4) happy\n5) small"
+  },
+  {
+   "id": "opposites",
+   "subject": "English",
+   "font": "Kalam",
+   "ms": 3048,
+   "ocr": {
+    "hit": 15,
+    "all": 15
+   },
+   "items": [
+    {
+     "n": "1",
+     "question": "Opposite of \"hot\"",
+     "truth": "right",
+     "written": "cold",
+     "read": "cold",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    },
+    {
+     "n": "2",
+     "question": "Opposite of \"day\"",
+     "truth": "right",
+     "written": "night",
+     "read": "night",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    },
+    {
+     "n": "3",
+     "question": "Opposite of \"open\"",
+     "truth": "right",
+     "written": "close",
+     "read": "close",
+     "status": "right",
+     "confidence": 0.91,
+     "hint": null
+    },
+    {
+     "n": "4",
+     "question": "Opposite of \"up\"",
+     "truth": "right",
+     "written": "down",
+     "read": "down",
+     "status": "right",
+     "confidence": 0.95,
+     "hint": null
+    },
+    {
+     "n": "5",
+     "question": "Opposite of \"happy\"",
+     "truth": "right",
+     "written": "sad",
+     "read": "sad",
+     "status": "right",
+     "confidence": 0.94,
+     "hint": null
+    }
+   ],
+   "handwriting": "Name: Riya · Opposites\n1) cold\n2) night\n3) close\n4) down\n5) sad"
+  }
+ ]
+}

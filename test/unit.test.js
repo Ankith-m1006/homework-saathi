@@ -97,6 +97,9 @@ test('answer keys compare numbers, fractions and spacing sensibly', () => {
   assert.ok(sameAnswer('1/2', '0.5'));
   assert.ok(sameAnswer('1/3', '1/3.'));
   assert.ok(!sameAnswer('5', '4'));
+  assert.ok(sameAnswer('2,305', '2305'));
+  assert.ok(sameAnswer('Rs 36', '36'));
+  assert.ok(sameAnswer('4,190', '4190'));
   assert.equal(finalStatus({ verdict: 'right', confidence: 0.99, expected: '5', keyOk: false }), 'unsure');
 });
 
@@ -128,4 +131,18 @@ test('consent must be heard before a voice is made', () => {
   assert.equal(consentHeard('ನಾನು ನನ್ನ ಮಗುವಿನ ಹೋಮ್ ವರ್ಕ್ಗೆ ಸಹಾಯ ಮಾಡಲು ನನ್ನ ಧ್ವನಿಯನ್ನು ಬಳಸಲು ಒಪ್ಪುತ್ತೇನೆ. ನಾನು ಬೇಕಾದಾಗ ಇದನ್ನು ಅಳಿಸಬಹುದು', 'kn-IN'), true);
   assert.equal(consentHeard('ನಮಸ್ಕಾರ, ಇವತ್ತು ಹವಾಮಾನ ಚೆನ್ನಾಗಿದೆ.', 'kn-IN'), false);
   assert.equal(consentHeard('I agree to let this app use my voice. I can delete it.', 'en-IN'), true);
+});
+
+import { verifyKeys } from '../src/check.js';
+test('a short solver reply is not read as "every key is wrong"', async () => {
+  const sarvam = await import('../src/sarvam.js');
+  let n = 0;
+  sarvam.setChatForTests(async () => ({ data: { answers: n++ === 0 ? [{ i: 0, answer: '75' }] : [{ i: 1, answer: '36' }] } }));
+  const ok = await verifyKeys([{ question: 'a', expected: '75' }, { question: 'b', expected: '36' }, { question: 'c', expected: '8' }]);
+  sarvam.setChatForTests(null);
+  assert.deepEqual(ok, [true, true, true]);
+  sarvam.setChatForTests(async () => ({ data: { answers: [{ i: 0, answer: '4' }] } }));
+  const bad = await verifyKeys([{ question: 'half of 8', expected: '5' }]);
+  assert.equal(bad[0], false);
+  sarvam.setChatForTests(null);
 });

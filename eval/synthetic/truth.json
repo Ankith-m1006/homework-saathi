@@ -1,0 +1,346 @@
+[
+ {
+  "id": "fractions",
+  "subject": "Maths",
+  "font": "Caveat",
+  "worksheet": "Fractions · Worksheet 4.2\nClass 4 · Maths\n\nExercise\n1. What is half of 10? ____\n2. 1/4 + 1/4 = ? ____\n3. What is 1/3 of 9? ____\n4. Which is bigger, 1/2 or 1/6? ____\n5. Write the denominator of 3/7. ____",
+  "items": [
+   {
+    "n": "1",
+    "question": "What is half of 10?",
+    "expected": "5",
+    "written": "5",
+    "truth": "right"
+   },
+   {
+    "n": "2",
+    "question": "1/4 + 1/4 = ?",
+    "expected": "1/2",
+    "written": "1/2",
+    "truth": "right"
+   },
+   {
+    "n": "3",
+    "question": "What is 1/3 of 9?",
+    "expected": "3",
+    "written": "3",
+    "truth": "right"
+   },
+   {
+    "n": "4",
+    "question": "Which is bigger, 1/2 or 1/6?",
+    "expected": "1/2",
+    "written": "1/6",
+    "truth": "wrong"
+   },
+   {
+    "n": "5",
+    "question": "Write the denominator of 3/7.",
+    "expected": "7",
+    "written": "7",
+    "truth": "right"
+   }
+  ]
+ },
+ {
+  "id": "multiply",
+  "subject": "Maths",
+  "font": "Indie Flower",
+  "worksheet": "Multiplication · Exercise 3\nClass 4 · Maths\n\nExercise\n1. 6 x 7 = ? ____\n2. 9 x 4 = ? ____\n3. 8 x 8 = ? ____\n4. 12 x 3 = ? ____\n5. 5 x 11 = ? ____",
+  "items": [
+   {
+    "n": "1",
+    "question": "6 x 7 = ?",
+    "expected": "42",
+    "written": "48",
+    "truth": "wrong"
+   },
+   {
+    "n": "2",
+    "question": "9 x 4 = ?",
+    "expected": "36",
+    "written": "36",
+    "truth": "right"
+   },
+   {
+    "n": "3",
+    "question": "8 x 8 = ?",
+    "expected": "64",
+    "written": "64",
+    "truth": "right"
+   },
+   {
+    "n": "4",
+    "question": "12 x 3 = ?",
+    "expected": "36",
+    "written": "36",
+    "truth": "right"
+   },
+   {
+    "n": "5",
+    "question": "5 x 11 = ?",
+    "expected": "55",
+    "written": "(scribbled over)",
+    "truth": "unreadable"
+   }
+  ]
+ },
+ {
+  "id": "placevalue",
+  "subject": "Maths",
+  "font": "Patrick Hand",
+  "worksheet": "Place value · Worksheet 2\nClass 4 · Maths\n\nExercise\n1. What is the place value of 4 in 3,482? ____\n2. Write 2,000 + 300 + 5 as a number. ____\n3. Which is greater, 4,099 or 4,190? ____\n4. Round 67 to the nearest ten. ____\n5. How many tens are in 250? ____",
+  "items": [
+   {
+    "n": "1",
+    "question": "What is the place value of 4 in 3,482?",
+    "expected": "400",
+    "written": "400",
+    "truth": "right"
+   },
+   {
+    "n": "2",
+    "question": "Write 2,000 + 300 + 5 as a number.",
+    "expected": "2305",
+    "written": "2350",
+    "truth": "wrong"
+   },
+   {
+    "n": "3",
+    "question": "Which is greater, 4,099 or 4,190?",
+    "expected": "4190",
+    "written": "4099",
+    "truth": "wrong"
+   },
+   {
+    "n": "4",
+    "question": "Round 67 to the nearest ten.",
+    "expected": "70",
+    "written": "70",
+    "truth": "right"
+   },
+   {
+    "n": "5",
+    "question": "How many tens are in 250?",
+    "expected": "25",
+    "written": "25",
+    "truth": "right"
+   }
+  ]
+ },
+ {
+  "id": "money",
+  "subject": "Maths",
+  "font": "Kalam",
+  "worksheet": "Money · Exercise 5\nClass 4 · Maths\n\nExercise\n1. Rs 45 + Rs 30 = ? ____\n2. A pen costs Rs 12. What do 3 pens cost? ____\n3. You pay Rs 50 for a Rs 35 book. What change do you get? ____\n4. How many 5-rupee coins make Rs 40? ____\n5. Rs 100 - Rs 64 = ? ____",
+  "items": [
+   {
+    "n": "1",
+    "question": "Rs 45 + Rs 30 = ?",
+    "expected": "Rs 75",
+    "written": "Rs 75",
+    "truth": "right"
+   },
+   {
+    "n": "2",
+    "question": "A pen costs Rs 12. What do 3 pens cost?",
+    "expected": "Rs 36",
+    "written": "Rs 36",
+    "truth": "right"
+   },
+   {
+    "n": "3",
+    "question": "You pay Rs 50 for a Rs 35 book. What change do you get?",
+    "expected": "Rs 15",
+    "written": "Rs 15",
+    "truth": "right"
+   },
+   {
+    "n": "4",
+    "question": "How many 5-rupee coins make Rs 40?",
+    "expected": "8",
+    "written": "(scribbled over)",
+    "truth": "unreadable"
+   },
+   {
+    "n": "5",
+    "question": "Rs 100 - Rs 64 = ?",
+    "expected": "Rs 36",
+    "written": "Rs 36",
+    "truth": "right"
+   }
+  ]
+ },
+ {
+  "id": "time",
+  "subject": "Maths",
+  "font": "Caveat",
+  "worksheet": "Time · Worksheet 6\nClass 4 · Maths\n\nExercise\n1. How many minutes are in 1 hour? ____\n2. How many days are in a week? ____\n3. It is 3:00. What time will it be in 2 hours? ____\n4. How many hours are in a day? ____\n5. Which month comes after March? ____",
+  "items": [
+   {
+    "n": "1",
+    "question": "How many minutes are in 1 hour?",
+    "expected": "60",
+    "written": "60",
+    "truth": "right"
+   },
+   {
+    "n": "2",
+    "question": "How many days are in a week?",
+    "expected": "7",
+    "written": "7",
+    "truth": "right"
+   },
+   {
+    "n": "3",
+    "question": "It is 3:00. What time will it be in 2 hours?",
+    "expected": "5:00",
+    "written": "5:00",
+    "truth": "right"
+   },
+   {
+    "n": "4",
+    "question": "How many hours are in a day?",
+    "expected": "24",
+    "written": "24",
+    "truth": "right"
+   },
+   {
+    "n": "5",
+    "question": "Which month comes after March?",
+    "expected": "April",
+    "written": "May",
+    "truth": "wrong"
+   }
+  ]
+ },
+ {
+  "id": "water",
+  "subject": "EVS",
+  "font": "Indie Flower",
+  "worksheet": "Our water · EVS Chapter 3\nClass 4 · EVS\n\nExercise\n1. Name one source of water. ____\n2. Water turns into ice when it is very ___. ____\n3. Should we leave the tap running while brushing? (yes/no) ____\n4. What do we call water falling from clouds? ____\n5. Do plants need water? (yes/no) ____",
+  "items": [
+   {
+    "n": "1",
+    "question": "Name one source of water.",
+    "expected": "river",
+    "written": "river",
+    "truth": "right"
+   },
+   {
+    "n": "2",
+    "question": "Water turns into ice when it is very ___.",
+    "expected": "cold",
+    "written": "hot",
+    "truth": "wrong"
+   },
+   {
+    "n": "3",
+    "question": "Should we leave the tap running while brushing? (yes/no)",
+    "expected": "no",
+    "written": "no",
+    "truth": "right"
+   },
+   {
+    "n": "4",
+    "question": "What do we call water falling from clouds?",
+    "expected": "rain",
+    "written": "rain",
+    "truth": "right"
+   },
+   {
+    "n": "5",
+    "question": "Do plants need water? (yes/no)",
+    "expected": "yes",
+    "written": "yes",
+    "truth": "right"
+   }
+  ]
+ },
+ {
+  "id": "nouns",
+  "subject": "English",
+  "font": "Patrick Hand",
+  "worksheet": "Nouns · Grammar Worksheet\nClass 4 · English\n\nExercise\n1. Write the plural of \"child\". ____\n2. Is \"Bengaluru\" a common noun or a proper noun? ____\n3. Write the plural of \"box\". ____\n4. Pick the noun: run, happy, table ____\n5. Write the opposite of \"big\". ____",
+  "items": [
+   {
+    "n": "1",
+    "question": "Write the plural of \"child\".",
+    "expected": "children",
+    "written": "childs",
+    "truth": "wrong"
+   },
+   {
+    "n": "2",
+    "question": "Is \"Bengaluru\" a common noun or a proper noun?",
+    "expected": "proper noun",
+    "written": "proper noun",
+    "truth": "right"
+   },
+   {
+    "n": "3",
+    "question": "Write the plural of \"box\".",
+    "expected": "boxes",
+    "written": "boxes",
+    "truth": "right"
+   },
+   {
+    "n": "4",
+    "question": "Pick the noun: run, happy, table",
+    "expected": "table",
+    "written": "happy",
+    "truth": "wrong"
+   },
+   {
+    "n": "5",
+    "question": "Write the opposite of \"big\".",
+    "expected": "small",
+    "written": "small",
+    "truth": "right"
+   }
+  ]
+ },
+ {
+  "id": "opposites",
+  "subject": "English",
+  "font": "Kalam",
+  "worksheet": "Opposites · Exercise 4\nClass 4 · English\n\nExercise\n1. Opposite of \"hot\" ____\n2. Opposite of \"day\" ____\n3. Opposite of \"open\" ____\n4. Opposite of \"up\" ____\n5. Opposite of \"happy\" ____",
+  "items": [
+   {
+    "n": "1",
+    "question": "Opposite of \"hot\"",
+    "expected": "cold",
+    "written": "cold",
+    "truth": "right"
+   },
+   {
+    "n": "2",
+    "question": "Opposite of \"day\"",
+    "expected": "night",
+    "written": "night",
+    "truth": "right"
+   },
+   {
+    "n": "3",
+    "question": "Opposite of \"open\"",
+    "expected": "close",
+    "written": "close",
+    "truth": "right"
+   },
+   {
+    "n": "4",
+    "question": "Opposite of \"up\"",
+    "expected": "down",
+    "written": "down",
+    "truth": "right"
+   },
+   {
+    "n": "5",
+    "question": "Opposite of \"happy\"",
+    "expected": "sad",
+    "written": "sad",
+    "truth": "right"
+   }
+  ]
+ }
+]

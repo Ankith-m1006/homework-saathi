@@ -77,7 +77,7 @@ export async function judge(items) {
   items.forEach((it, i) => {
     questions[`q${i}`] = {
       type: 'choice',
-      instructions: `Question: ${it.question}\nExpected answer: ${it.expected}\nChild's answer (read from handwriting by OCR${it.legible ? '' : ', the OCR flagged it as hard to read'}): ${it.child_answer || '(blank)'}\nIs the child's answer correct? Treat equivalent forms as correct (0.5 = 1/2, "one" = 1).`,
+      instructions: `Question: ${it.question}\nExpected answer: ${it.expected}\nChild's answer (read from handwriting by OCR${it.legible ? '' : ', the OCR flagged it as hard to read'}): ${it.child_answer || '(blank)'}\nIs the child's answer correct? Treat equivalent forms as correct (0.5 = 1/2, "one" = 1, "Rs 36" = 36). If the question has more than one correct answer (e.g. "name one source of water"), the expected answer is just one example: any correct answer counts. Ignore spelling slips that do not change the meaning.`,
       criteria: {
         right: 'The child\'s answer means the same as the expected answer.',
         wrong: 'The child gave an answer and it does not match the expected answer.',
@@ -119,7 +119,8 @@ export const SOLVE_SCHEMA = {
   schema: { type: 'object', additionalProperties: false, required: ['answers'], properties: { answers: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 'answer'], properties: { i: { type: 'integer' }, answer: { type: 'string' } } } } } },
 };
 export const sameAnswer = (a, b) => {
-  const n = (x) => String(x ?? '').toLowerCase().replace(/[\s.]+$/g, '').replace(/\s+/g, '').replace(/^0+(\d)/, '$1');
+  // lower-case, no spaces, no trailing dot, no thousands commas (2,305 = 2305), no "rs"/₹ prefix
+  const n = (x) => String(x ?? '').toLowerCase().replace(/[\s.]+$/g, '').replace(/\s+/g, '').replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/^(rs\.?|₹)/, '').replace(/^0+(\d)/, '$1');
   if (n(a) === n(b)) return true;
   const num = (x) => { const m = /^(-?\d+)\/(\d+)$/.exec(n(x)); return m ? m[1] / m[2] : /^-?\d+(\.\d+)?$/.test(n(x)) ? Number(n(x)) : NaN; };
   return !Number.isNaN(num(a)) && Math.abs(num(a) - num(b)) < 1e-9;
@@ -137,11 +138,16 @@ export async function verifyKeys(items) {
     ] });
     const rows = data.answers || [];
     const ids = new Set(todo.map((t) => t.i));
-    const byId = rows.every((r) => ids.has(r.i)) && new Set(rows.map((r) => r.i)).size === rows.length;
-    got = byId ? Object.fromEntries(rows.map((r) => [r.i, r.answer])) : rows.length === todo.length ? Object.fromEntries(todo.map((t, k) => [t.i, rows[k].answer])) : {};
-    if (Object.keys(got).length) break;
+    const distinct = new Set(rows.map((r) => r.i)).size === rows.length;
+    // by id when the ids are ours and unique; by order when the count matches; otherwise keep what lines up by id
+    const pairs = rows.every((r) => ids.has(r.i)) && distinct ? rows.map((r) => [r.i, r.answer])
+      : rows.length === todo.length ? todo.map((t, k) => [t.i, rows[k].answer])
+      : rows.filter((r) => ids.has(r.i)).map((r) => [r.i, r.answer]);
+    for (const [i, a] of pairs) if (got[i] === undefined && String(a).trim()) got[i] = a;
+    if (todo.every((t) => got[t.i] !== undefined)) break;
   }
-  const ok = items.map((it, i) => (it.expected === 'drawing' || !it.expected ? true : got[i] !== undefined && sameAnswer(got[i], it.expected)));
+  // No second answer for a question = unknown, not a disagreement: only a real mismatch makes an item "unsure".
+  const ok = items.map((it, i) => (it.expected === 'drawing' || !it.expected || got[i] === undefined ? true : sameAnswer(got[i], it.expected)));
   // Same answer, different wording ("5, 8" vs "numerator 5, denominator 8"): Sarvam Prism decides.
   const unsure = ok.map((v, i) => (!v && got[i] !== undefined ? i : -1)).filter((i) => i >= 0);
   if (unsure.length) {
@@ -192,7 +198,7 @@ export async function checkAnswers(image, { mime = 'image/jpeg', lang = 'kn-IN',
     const input = wrong.map(({ question, child_answer }, i) => ({ n: `w${i}`, question, child_answer }));
     let todo = wrong.map((r, i) => i);
     for (let attempt = 0; attempt < 2 && todo.length; attempt++) {
-      const fb = await sarvam.chat({ schema: FEEDBACK_SCHEMA, maxTokens: 2000, temperature: attempt ? 0.4 : 0, messages: [
+      const fb = await sarvam.chat({ schema: FEEDBACK_SCHEMA, maxTokens: 3000, temperature: attempt ? 0.4 : 0, messages: [
         { role: 'system', content: FEEDBACK_SYSTEM },
         { role: 'user', content: JSON.stringify(todo.map((i) => input[i])) },
       ] });
