@@ -1,0 +1,114 @@
+# Homework Saathi
+
+Helps a parent guide their child's English-medium homework, in the parent's own language.
+
+Many parents in India are more at home in Kannada, Hindi or Tamil than in English, but their children study in English-medium schools. Homework Saathi lets the parent:
+- photograph the page and hear what it asks, in their language;
+- check the child's handwritten answers;
+- ask questions by voice in any mix of languages;
+- learn the English school words themselves.
+
+It guides the parent and never just hands over the answers.
+
+Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the skill is the parent learning to teach. Powered by Sarvam AI. This is a hackathon project, not a Sarvam AI product.
+
+## What it does
+
+| Feature | What the parent sees |
+|---|---|
+| Snap and understand | Photo of a page. A 3-line summary in their language, read aloud, plus one question to ask the child using things at home. |
+| Page in my language | The whole page in their language, with numbers, blanks and question numbers kept. English terms are kept in brackets, e.g. ಅಂಶ (numerator). |
+| Check answers | Photo of the child's handwriting. Each answer is marked right, wrong or unsure. A hint for each wrong one never gives the answer away. Below a confidence line the app says "please check this one yourself". |
+| Ask by voice | Hold the mic and ask, e.g. "ee fraction andre enu?". A spoken answer comes back, about that page only. Typing in English letters works too. |
+| School words | Each English term in the parent's script with its meaning. Tap to hear it. |
+| No settings | The app picks the language from the parent's first words. |
+| Diary and week | Pages and checks saved by subject, with a day streak. |
+| Weak spots | Mistakes grouped by concept ("half of a number"). One tap gives 3 fresh practice questions, and the child's answers are checked. |
+| Word bank quiz | "What does *denominator* mean?" The parent answers in their own language, by voice or typing. |
+| This week in 1 minute | A spoken summary in their language, made only from the diary. |
+| Amma explains in English | With spoken consent, the child hears the page explained in English in the parent's own voice. Off by default, and the voice can be deleted any time. |
+
+## Which Sarvam product does what
+
+| Step | Sarvam product | Model or endpoint |
+|---|---|---|
+| Read the page and the child's handwriting | Sarvam Vision | `sarvam-vision-v1`, `/doc-ai/v1/job/parse` (`content_type` printed or handwritten) |
+| Sort the photo (textbook, worksheet, answer sheet, other) | Sarvam Vision | `/doc-ai/v1/job/classify` |
+| Explain, pair answers with questions, write hints, make practice questions, write the weekly summary | Sarvam 105B | `sarvam-105b`, `/v2/chat/completions` with strict JSON schemas |
+| Talk with the parent about the page | Sarvam 105B Conversations | `sarvam-105b-conversations` |
+| Right, wrong or unsure for each answer, with a probability | Sarvam Prism | `sarvam-prism`, `/v2/systemone`, `choice` |
+| "Does this hint give the answer away?" and "Are these two answer keys the same?" | Sarvam Prism | `noul` questions |
+| Hear the parent (mixed Kannada and English) | Saaras v4 | `saaras:v4`, `mode=codemix`, the page's words as `keyterms` |
+| Speak every reply in 11 languages | Bulbul v4 | `bulbul:v4-flash` |
+| Whole page in the parent's language | Sarvam document translation | `/translate/document/jobs` (ACADEMIC genre, style guidelines) |
+| Hints in the parent's language | Sarvam Translate | `sarvam-translate:v1` |
+| Detect the language of typed text | Language ID | `/text-lid` |
+| Roman-typed Kannada or Hindi to native script | Transliteration | `/transliterate` |
+| The parent's own voice | Instant voice cloning | `/voices/create`, `/voices/clone` |
+| Prove a cloned clip is marked as AI-made | Watermark detection | `/voices/watermark/detect` |
+
+## Guard rails (each one was added after a live run went wrong)
+
+- **Never hand over answers.** After every hint and every voice reply, Prism is asked whether it states a homework answer. If it does, 105B rewrites it once. A hint that still leaks is dropped. Live, this caught "the answer is 3".
+- **Answer keys are checked twice.** 105B writes an answer key, and a second, independent 105B pass with more reasoning solves each question again. Where the two passes word an answer differently, Prism decides whether they mean the same thing. If they still disagree, the item is marked "unsure" in checks and dropped from practice. Live, this caught "half of 8 = 5".
+- **Unsure is honest.** Below 0.75 Prism confidence, the parent is asked to look at the answer themselves.
+- **Rows must match the page.** If 105B returns question rows that don't match the handwriting it read, they are retried. Live, this caught rows copied from the prompt's own examples.
+- **No silence goes to speech-to-text.** The mic level is measured while recording. Live, Saaras returned one of our keyterms from a silent clip.
+- **No made-up numbers in the weekly summary.** Every number must come from the diary, or the text is rejected, retried, or replaced by a plain template.
+- **Voice only with consent.** The parent reads a consent sentence aloud, and Saaras must hear its key words before any voice is created. We keep our own consent record because the API has no consent field. "Delete my voice" removes both the voice and the record.
+- **The key stays on the server.** The browser never sees it.
+
+## Measured so far (25 Dec: small samples, full eval pending)
+
+| What | Result | Sample |
+|---|---|---|
+| Vision parse of a printed worksheet | Text exact | 1 page |
+| Vision classify | Worksheet, confidence 1.0 | 1 page |
+| Photo to Kannada voice | 7.5–9.8 s | 3 runs |
+| Prism verdicts on a 6-item answer sheet (2 wrong) | 6 of 6 correct every run | 9 runs. **The sheet uses a handwriting font, not real handwriting.** |
+| Answer check time | 3.7–7.5 s | 7 runs |
+| Ask by voice or text, question to spoken reply | 3.2–6.6 s; one typed follow-up took 13 s | 9 runs |
+| Saaras on a mixed Kannada–English question | Word for word | 1 clip, spoken by Bulbul, not a person |
+| Whole-page translation | 18–21 s | 2 runs |
+| Word quiz judgements | 4 of 4 correct | 4 answers |
+
+**Planned eval:**
+- 50 NCERT pages and 20 real handwritten answer sheets;
+- OCR accuracy on print and on handwriting;
+- answer-check accuracy against an answer key, and how often "unsure" was right to be unsure;
+- explanation correctness, checked by a Kannada-speaking teacher;
+- time from photo to voice.
+
+## Run it
+
+Node 20 or later. No dependencies.
+
+```bash
+echo "SARVAM_API_KEY=your-key" > .env      # or ../.env.local
+npm start                                  # http://localhost:5180
+npm test                                   # 33 tests, no key needed
+```
+
+`npm test` runs the real app against `test/fake-sarvam.js`, a local stand-in that answers in the shapes shown in Sarvam's public docs. It needs no key and spends no credits.
+
+Results are cached by photo hash, so the same photo never costs credits twice. A rough cost per homework session is about ₹2.5.
+
+## Privacy
+
+- **Photos** are sent to Sarvam for reading and are not stored by the app. Only text results are kept.
+- **The diary** lives in the parent's own browser.
+- **There are no accounts and no children's data** beyond the homework text.
+- **The cloned voice** exists only after spoken consent and can be deleted from the lesson screen.
+
+## Limits
+
+- **Answer checks are only as good as the handwriting reading.** Messy handwriting goes to "unsure" rather than a guess.
+- **Drawings** ("shade 3/4") are not judged; the parent is asked to look.
+- **English → Kannada transliteration** dropped syllables in our tests (numerator → ನ್ಯೂಮರರ್). School-word spellings come from 105B instead, and transliteration is used only for Roman-typed Indic text.
+- **Voice cloning** is a Sarvam beta feature.
+
+## Credits
+
+Built on Sarvam AI's public APIs. The motifs, gradients and emblems in the interface are © Sarvam AI and are used to match its design language; this is not an official Sarvam product.
+
+MIT licence.
