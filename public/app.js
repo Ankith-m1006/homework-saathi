@@ -716,6 +716,37 @@ holdToTalk($('n-mic'), $('n-st'), 'Hold and say another note', async (blob) => {
   } catch { $('n-st').textContent = 'No connection. Try again.'; }
 });
 
+// Write to the teacher: spoken message -> polite English diary note (+ the same in the parent's language, read aloud)
+let tNote = null;
+function showTeacherNote(j) {
+  tNote = j;
+  $('t-out').hidden = false;
+  $('t-said').textContent = `“${j.said}”`;
+  $('t-en').textContent = j.english;
+  $('t-local').textContent = j.local;
+  $('t-warn').hidden = !j.adds;
+  $('t-wa').href = `https://wa.me/?text=${encodeURIComponent(j.english)}`;
+  if (j.audio) { const a = $('t-audio'); a.src = `data:${j.audioType};base64,${j.audio}`; a.play().catch(() => {}); }
+}
+$('t-copy').addEventListener('click', async () => {
+  if (!tNote) return;
+  try { await navigator.clipboard.writeText(tNote.english); $('t-st').textContent = 'Copied. Paste it or write it in the diary.'; }
+  catch { const r = document.createRange(); r.selectNodeContents($('t-en')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); $('t-st').textContent = 'Selected. Copy it from here.'; }
+});
+$('t-play').addEventListener('click', () => { const a = $('t-audio'); if (a.src) { a.currentTime = 0; a.play().catch(() => {}); } });
+holdToTalk($('t-mic'), $('t-st'), 'Hold to say another message', async (blob) => {
+  $('t-st').textContent = 'Writing the note…';
+  const name = currentChild().name; const child = /^Child \d+$/.test(name) ? '' : name;
+  try {
+    const r = await fetch(`/api/teacher?lang=${lang.value}&child=${encodeURIComponent(child)}`, { method: 'POST', headers: { 'content-type': blob.type || 'audio/webm' }, body: blob });
+    const j = await r.json();
+    if (!r.ok) { $('t-st').textContent = j.error || 'That did not work. Try again.'; return; }
+    if (j.tooShort) { $('t-st').textContent = "I couldn't hear a message. Hold the button and speak."; return; }
+    showTeacherNote(j);
+    $('t-st').textContent = j.adds ? 'Read it before you send it.' : 'Here is your note. Copy it or send it.';
+  } catch { $('t-st').textContent = 'No connection. Try again.'; }
+});
+
 // Start last, once every part of the app above is defined.
 dress();
 applyLang();

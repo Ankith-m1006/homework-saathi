@@ -13,6 +13,7 @@ import { askQuestion } from './src/ask.js';
 import { teachBack } from './src/teachback.js';
 import { weeklySummary } from './src/summary.js';
 import { noteFromVoice, matchTopics } from './src/notes.js';
+import { noteForTeacher } from './src/teacher.js';
 import { consentFor, createVoice, voiceOf, deleteVoice, explainForChild } from './src/voiceclone.js';
 
 loadEnv();
@@ -192,6 +193,19 @@ const server = http.createServer(async (req, res) => {
       const today = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('today') || '') ? new Date(url.searchParams.get('today') + 'T12:00:00Z') : new Date();
       try { return send(res, 200, await noteFromVoice({ audio: raw, mime: ct.split(';')[0], lang, today })); }
       catch (e) { console.log('[note]', e.message); return send(res, 502, { error: friendly(e) }); }
+    }
+    // Write to the teacher: the parent says it in their language; a polite English diary note comes back,
+    // checked by Prism for anything the parent did not say, and read back in the parent's language.
+    if (req.method === 'POST' && url.pathname === '/api/teacher') {
+      const ct = String(req.headers['content-type'] || '');
+      const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
+      const child = String(url.searchParams.get('child') || '').slice(0, 40);
+      const raw = await body(req);
+      let audio = null, text = '';
+      if (/^audio\//.test(ct)) { if (raw.length < 800) return send(res, 400, { error: 'That was too short.' }); audio = raw; }
+      else { try { text = String(JSON.parse(raw.toString('utf8')).text || '').slice(0, 1500); } catch { return send(res, 400, { error: 'Bad request' }); } }
+      try { return send(res, 200, await noteForTeacher({ audio, mime: ct.split(';')[0], text, lang, child })); }
+      catch (e) { console.log('[teacher]', e.message); return send(res, 502, { error: /photo/.test(friendly(e)) ? 'Could not write the note. Try again.' : friendly(e) }); }
     }
     if (req.method === 'POST' && url.pathname === '/api/note/match') {
       let j; try { j = JSON.parse((await body(req)).toString('utf8')); } catch { return send(res, 400, { error: 'Bad request' }); }

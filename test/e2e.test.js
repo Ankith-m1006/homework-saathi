@@ -255,3 +255,20 @@ test("teacher's note: a noted test finds the diary pages to revise (Token Factor
   assert.match(e.body, /title: none \| text: EVS: Plants around us/);
   assert.equal((await fetch(u('/api/note/match'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 400);
 });
+
+test('write to the teacher: English diary note with a fixed greeting and sign-off, Prism faithfulness check, read back', async () => {
+  calls.length = 0;
+  const r = await fetch(u('/api/teacher?lang=kn-IN&child=Riya'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'ನಿನ್ನೆ ರಿಯಾಗೆ ಜ್ವರ ಇತ್ತು, ಅದಕ್ಕೆ homework ಮಾಡೋಕೆ ಆಗಿಲ್ಲ.' }) });
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.match(j.english, /^Dear Teacher,\n\n/);
+  assert.match(j.english, /\n\nThank you,\nParent of Riya$/);
+  assert.equal((j.english.match(/Dear Teacher/g) || []).length, 1, 'a greeting from the model is not doubled');
+  assert.equal(j.adds, false);
+  assert.ok(j.audio);
+  assert.match(j.local, /^\[kn\] Riya had a fever/, 'the read-back is Sarvam Translate of the English, not a retelling');
+  const prism = calls.find((c) => c.path === '/v2/systemone');
+  assert.match(prism.body, /did NOT say/);
+  const short = await fetch(u('/api/teacher'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'hi' }) });
+  assert.equal((await short.json()).tooShort, true);
+});

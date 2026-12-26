@@ -49,6 +49,18 @@
         <ul class="nc-list" id="n-list"></ul>
         <audio id="n-audio"></audio>
       </div>
+      <div class="notecard tcard" id="tcard">
+        <div class="nc-top"><div><b><span class="kn" data-i18n="toTeacher">ಶಿಕ್ಷಕರಿಗೆ ಬರೆಯಿರಿ</span> · Write to the teacher</b><span class="sub" id="t-st">Say it in your language. You get a polite English note for the diary, and hear what it says.</span></div>
+          <button class="mic2 small" type="button" id="t-mic" aria-label="Hold and say your message for the teacher"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div>
+        <div class="t-out" id="t-out" hidden>
+          <p class="nc-heard" id="t-said"></p>
+          <pre class="t-en" id="t-en"></pre>
+          <p class="t-warn" id="t-warn" hidden>Check this note: it may say something you did not say.</p>
+          <p class="kn t-local" id="t-local"></p>
+          <div class="t-acts"><button type="button" class="linkbtn2" id="t-copy">Copy note</button> · <a class="linkbtn2" id="t-wa" target="_blank" rel="noopener">Send on WhatsApp</a> · <button type="button" class="linkbtn2" id="t-play">Hear it again</button></div>
+        </div>
+        <audio id="t-audio"></audio>
+      </div>
       <div class="streak" id="streak" hidden><div class="dots" id="dots"></div><span id="streak-t"></span></div>
       <div class="samples" id="samples"><span class="sub">No homework at hand?</span> <button type="button" class="linkbtn2" id="try-page">Try a sample page</button> · <button type="button" class="linkbtn2" id="try-answers">a sample answer sheet</button></div>
       <div class="week" id="week" hidden></div>

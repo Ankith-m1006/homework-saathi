@@ -21,6 +21,7 @@ export const PAGE_MD = `# Chapter 4: Fractions\n\nClass 4 · Mathematics · Work
 export const ANSWERS_MD = `1) 1\n2) [drawing]\n3) 2\n4) 8\n5) 1/? \n`;
 
 const CHAT = {
+  teacher_note: { english: 'Dear Teacher, Riya had a fever yesterday, so she could not do her homework.' },
   key_points: { points: [{ en: 'A fraction is a part of a whole.', local: 'ಭಿನ್ನರಾಶಿ ಎಂದರೆ ಪೂರ್ತಿಯ ಒಂದು ಭಾಗ.' }, { en: 'The top number, the numerator, is the parts we take.', local: 'ಮೇಲಿನ ಸಂಖ್ಯೆ numerator.' }, { en: 'The bottom number, the denominator, is the equal parts of the whole.', local: 'ಕೆಳಗಿನ ಸಂಖ್ಯೆ denominator.' }] },
   practice: { items: [{ question: 'What is half of 10?', question_local: '10 ರೊಟ್ಟಿಯ ಅರ್ಧ ಎಷ್ಟು?', expected: '5' }, { question: 'What is half of 4?', question_local: '4 ಗೋಲಿಗಳ ಅರ್ಧ?', expected: '2' }, { question: 'What is half of 8?', question_local: '8 ನಾಣ್ಯಗಳ ಅರ್ಧ?', expected: '4' }] },
   explanation: { subject: 'Maths', topic_en: 'Fractions', topic_local: 'ಭಿನ್ನರಾಶಿಗಳು', glance: ['ಈ ಪುಟ ಭಿನ್ನರಾಶಿಗಳ ಬಗ್ಗೆ.', 'ಮೇಲಿನ ಸಂಖ್ಯೆ numerator, ಕೆಳಗಿನದು denominator.', 'ರೊಟ್ಟಿ ಹಂಚಿ ಮಗುವನ್ನು ಕೇಳಿ.'], spoken: 'ಈ ಪುಟ ಭಿನ್ನರಾಶಿಗಳ ಬಗ್ಗೆ. ಒಂದು ವಸ್ತುವಿನ ಭಾಗವೇ ಭಿನ್ನರಾಶಿ.', ask_child: { local: 'ಒಂದು ರೊಟ್ಟಿಯನ್ನು 4 ಭಾಗ ಮಾಡಿ 1 ತಿಂದರೆ ಎಷ್ಟು ತಿಂದೆ?', en: 'If you cut a roti into 4 and eat 1, how much did you eat?' }, terms: [{ en: 'Numerator', script: 'ನ್ಯೂಮರೇಟರ್', meaning_local: 'ಅಂಶ' }, { en: 'Denominator', script: 'ಡಿನಾಮಿನೇಟರ್', meaning_local: 'ಛೇದ' }, { en: 'numerator', script: 'x', meaning_local: 'x' }] },
