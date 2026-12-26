@@ -729,8 +729,9 @@ function addNotes(items) {
 }
 // Snap the school diary: Vision reads the teacher's entry; the tests, things to bring and homework join the reminders.
 $('n-snap').addEventListener('click', () => $('file-diary').click());
-$('file-diary').addEventListener('change', async (e) => {
-  const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+$('n-sample').addEventListener('click', async () => { const b = await (await fetch('samples/diary.png')).blob(); diaryPhoto(new File([b], 'diary.png', { type: 'image/png' })); });
+$('file-diary').addEventListener('change', (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) diaryPhoto(f); });
+async function diaryPhoto(f) {
   const st = $('n-st'); st.textContent = 'Reading the diary page…';
   try {
     const blob = await shrink(f).catch(() => f);
@@ -750,7 +751,7 @@ $('file-diary').addEventListener('change', async (e) => {
       return;
     }
   } catch (err) { st.textContent = err.message || 'That did not work. Try again.'; }
-});
+}
 holdToTalk($('n-mic'), $('n-st'), 'Hold and say another note', async (blob) => {
   $('n-st').textContent = 'Writing it down…';
   try {
