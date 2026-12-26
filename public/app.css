@@ -402,3 +402,4 @@ body{margin:0;background:var(--sf-2)}
 .t-acts{font-size:14px}
 .spot.install{background:linear-gradient(180deg,#eef1ff,#e3e8ff)}
 .share{display:flex;flex-direction:column;gap:6px;margin:12px 0}.share .btn{justify-content:center}
+.nc-snap{font-size:13.5px;margin:6px 0 2px}.nc-gist{font-size:14px;color:#33402e;background:#ffffffb3;border-radius:10px;padding:8px 10px;margin:6px 0}

@@ -21,6 +21,7 @@ export const PAGE_MD = `# Chapter 4: Fractions\n\nClass 4 · Mathematics · Work
 export const ANSWERS_MD = `1) 1\n2) [drawing]\n3) 2\n4) 8\n5) 1/? \n`;
 
 const CHAT = {
+  diary_note: { is_note: true, items: [{ kind: 'test', subject: 'Maths', what: 'Unit test on Fractions', what_local: 'ಭಿನ್ನರಾಶಿ ಟೆಸ್ಟ್', date: '2026-01-05' }, { kind: 'bring', subject: 'EVS', what: 'One dry leaf', what_local: 'ಒಣ ಎಲೆ', date: '2026-12-27' }, { kind: 'nonsense', subject: '', what: '', what_local: '', date: 'soon' }], gist_local: 'ನಾಳೆ ಒಣ ಎಲೆ ತನ್ನಿ.' },
   teacher_note: { english: 'Dear Teacher, Riya had a fever yesterday, so she could not do her homework.' },
   key_points: { points: [{ en: 'A fraction is a part of a whole.', local: 'ಭಿನ್ನರಾಶಿ ಎಂದರೆ ಪೂರ್ತಿಯ ಒಂದು ಭಾಗ.' }, { en: 'The top number, the numerator, is the parts we take.', local: 'ಮೇಲಿನ ಸಂಖ್ಯೆ numerator.' }, { en: 'The bottom number, the denominator, is the equal parts of the whole.', local: 'ಕೆಳಗಿನ ಸಂಖ್ಯೆ denominator.' }] },
   practice: { items: [{ question: 'What is half of 10?', question_local: '10 ರೊಟ್ಟಿಯ ಅರ್ಧ ಎಷ್ಟು?', expected: '5' }, { question: 'What is half of 4?', question_local: '4 ಗೋಲಿಗಳ ಅರ್ಧ?', expected: '2' }, { question: 'What is half of 8?', question_local: '8 ನಾಣ್ಯಗಳ ಅರ್ಧ?', expected: '4' }] },

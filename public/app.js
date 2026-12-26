@@ -679,7 +679,7 @@ $('teachcard').addEventListener('click', () => { const l = latestLesson(); if (l
 const nk = () => `notes:${currentChild().id}`;
 const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function dayLabel(date) {
-  if (!date) return 'no day said';
+  if (!date) return 'no day given';
   const d = new Date(date + 'T00:00:00'), t = new Date(isoDay() + 'T00:00:00');
   const n = Math.round((d - t) / 864e5);
   const s = d.toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -721,6 +721,36 @@ async function matchNotes(list) {
   }
   if (changed) { store.set(nk(), all); renderNotes(); }
 }
+function addNotes(items) {
+  const all = store.get(nk(), []);
+  for (const x of items) if (!all.some((y) => y.what === x.what && y.date === x.date)) all.push({ ...x, id: Math.random().toString(36).slice(2, 9), at: Date.now() });
+  store.set(nk(), all.slice(-30));
+  renderNotes();
+}
+// Snap the school diary: Vision reads the teacher's entry; the tests, things to bring and homework join the reminders.
+$('n-snap').addEventListener('click', () => $('file-diary').click());
+$('file-diary').addEventListener('change', async (e) => {
+  const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+  const st = $('n-st'); st.textContent = 'Reading the diary page…';
+  try {
+    const blob = await shrink(f).catch(() => f);
+    const r = await fetch(`/api/diary?lang=${lang.value}&today=${isoDay()}`, { method: 'POST', headers: { 'content-type': blob.type || 'image/jpeg' }, body: blob });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Upload failed');
+    for (;;) {
+      await new Promise((ok) => setTimeout(ok, 900));
+      const s2 = await (await fetch('/api/job/' + j.id)).json();
+      if (s2.stage === 'error') throw new Error(s2.error);
+      if (s2.stage !== 'done') { st.textContent = s2.stage === 'reading' ? 'Reading the diary page…' : 'Writing it down for you…'; continue; }
+      const x = s2.result;
+      if (x.notNote) { st.textContent = "This doesn't look like a diary page or a school notice. For homework pages, use Open camera."; return; }
+      addNotes(x.items || []);
+      if (x.gist) { $('n-gist').hidden = false; $('n-gist').textContent = x.gist; }
+      st.textContent = x.items?.length ? `Noted ${x.items.length} thing${x.items.length === 1 ? '' : 's'} from the diary.` : 'Read it. There was no test, task or date to note.';
+      if (x.audio) { const a = $('n-audio'); a.src = `data:${x.audioType};base64,${x.audio}`; a.play().catch(() => {}); }
+      return;
+    }
+  } catch (err) { st.textContent = err.message || 'That did not work. Try again.'; }
+});
 holdToTalk($('n-mic'), $('n-st'), 'Hold and say another note', async (blob) => {
   $('n-st').textContent = 'Writing it down…';
   try {
@@ -729,10 +759,7 @@ holdToTalk($('n-mic'), $('n-st'), 'Hold and say another note', async (blob) => {
     if (!r.ok) { $('n-st').textContent = j.error || 'That did not work. Try again.'; return; }
     if (j.tooShort || !j.items?.length) { $('n-st').textContent = j.heard ? 'I heard you, but found no test, task or date in it. Try again.' : "I couldn't hear a note. Hold the button and speak."; return; }
     $('n-heard').hidden = false; $('n-heard').textContent = `“${j.heard}”`;
-    const all = store.get(nk(), []);
-    for (const x of j.items) if (!all.some((y) => y.what === x.what && y.date === x.date)) all.push({ ...x, id: Math.random().toString(36).slice(2, 9), at: Date.now() });
-    store.set(nk(), all.slice(-30));
-    renderNotes();
+    addNotes(j.items);
     $('n-st').textContent = `Noted ${j.items.length} thing${j.items.length === 1 ? '' : 's'}. Hold to add another.`;
     if (j.audio) { const a = $('n-audio'); a.src = `data:${j.audioType};base64,${j.audio}`; a.play().catch(() => {}); }
   } catch { $('n-st').textContent = 'No connection. Try again.'; }

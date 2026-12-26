@@ -14,6 +14,7 @@ import { teachBack } from './src/teachback.js';
 import { weeklySummary } from './src/summary.js';
 import { noteFromVoice, matchTopics } from './src/notes.js';
 import { noteForTeacher } from './src/teacher.js';
+import { diaryFromPhoto } from './src/diary.js';
 import { consentFor, createVoice, voiceOf, deleteVoice, explainForChild } from './src/voiceclone.js';
 
 loadEnv();
@@ -39,10 +40,10 @@ function body(req) {
 }
 
 // Same photo twice costs nothing: results are cached by flow + image hash + language (+ worksheet).
-const FLOWS = { explain: explainPage, check: checkAnswers };
+const FLOWS = { explain: explainPage, check: checkAnswers, diary: diaryFromPhoto };
 function startJob(flow, img, mime, lang, extra = {}) {
   const id = randomUUID();
-  const hash = createHash('sha256').update(flow).update(img).update(lang).update(extra.worksheet || '').digest('hex').slice(0, 24);
+  const hash = createHash('sha256').update(flow).update(img).update(lang).update(extra.worksheet || '').update(extra.todayKey || '').digest('hex').slice(0, 24);
   const file = join(CACHE, `${flow}-${hash}.json`);
   const job = { stage: 'reading', started: Date.now() };
   jobs.set(id, job);
@@ -50,7 +51,7 @@ function startJob(flow, img, mime, lang, extra = {}) {
   if (existsSync(file)) { Object.assign(job, { stage: 'done', result: { ...JSON.parse(readFileSync(file, 'utf8')), cached: true } }); return id; }
   FLOWS[flow](img, { mime, lang, ...extra, stage: (s) => { job.stage = s; } })
     // A check that found no answers may be a one-off bad read: don't cache it, so a retry can do better.
-    .then((result) => { result.pageId = hash; if (!result.noAnswers) writeFileSync(file, JSON.stringify(result)); Object.assign(job, { stage: 'done', result }); console.log(`[${flow}] done`, result.timings); })
+    .then((result) => { result.pageId = hash; if (!result.noAnswers && !result.notNote) writeFileSync(file, JSON.stringify(result)); Object.assign(job, { stage: 'done', result }); console.log(`[${flow}] done`, result.timings); })
     .catch((e) => { Object.assign(job, { stage: 'error', error: friendly(e) }); console.log(`[${flow}] error`, e.status || '', e.message); });
   return id;
 }
@@ -80,7 +81,7 @@ const server = http.createServer(async (req, res) => {
   try {
     // Spend caps (see src/caps.js). Cache hits for photos are still served (checked inside startJob).
     if (req.method !== 'GET' && url.pathname.startsWith('/api/')) {
-      const kind = ['/api/explain', '/api/check', '/api/translate'].includes(url.pathname) ? 'photo'
+      const kind = ['/api/explain', '/api/check', '/api/translate', '/api/diary'].includes(url.pathname) ? 'photo'
         : url.pathname === '/api/voice' || url.pathname === '/api/voice/explain' ? 'clone' : 'voice';
       if (!(req.method === 'DELETE')) {
         const r = allow(kind, clientIp(req));
@@ -98,6 +99,16 @@ const server = http.createServer(async (req, res) => {
       const ws = /^[a-f0-9]{24}$/.test(url.searchParams.get('ws') || '') ? join(CACHE, `explain-${url.searchParams.get('ws')}.json`) : null;
       const worksheet = flow === 'check' && ws && existsSync(ws) ? JSON.parse(readFileSync(ws, 'utf8')).page || '' : '';
       return send(res, 202, { id: startJob(flow, img, mime, lang, flow === 'check' ? { worksheet } : {}) });
+    }
+    // Snap the school diary: photo of the teacher's diary entry or a notice -> dated reminders + what it says, aloud.
+    if (req.method === 'POST' && url.pathname === '/api/diary') {
+      const mime = String(req.headers['content-type'] || '');
+      if (!/^image\/(jpeg|png)$/.test(mime)) return send(res, 415, { error: 'Send a JPEG or PNG photo.' });
+      const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('today') || '') ? url.searchParams.get('today') : new Date().toISOString().slice(0, 10);
+      const img = await body(req);
+      if (img.length < 1000) return send(res, 400, { error: 'That photo is empty.' });
+      return send(res, 202, { id: startJob('diary', img, mime, lang, { today: new Date(day + 'T12:00:00Z'), todayKey: day }) });
     }
     // Feature 2: translate a page explained earlier (by its id), in the background while the parent listens.
     if (req.method === 'POST' && url.pathname === '/api/translate') {

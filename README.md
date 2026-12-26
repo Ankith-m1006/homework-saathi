@@ -29,6 +29,7 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | Word bank quiz | "What does *denominator* mean?" The parent answers in their own language, by voice or typing. |
 | This week in 1 minute | A spoken summary in their language, made only from the diary. |
 | Teacher's note | Say what the school diary or teacher said ("fractions test on 5 Jan, bring chart paper tomorrow"). Saathi writes it down as dated reminders, says it back, and links a test to the diary pages to revise. Dates are only what the parent said. |
+| Snap the school diary | Or take a photo of the teacher's diary entry or a school notice. Saathi reads it (even handwriting), adds the tests, things to bring and homework to the same reminders, and tells you in your language what the note says, including fees or holidays. "5th Jan" written on 26 Dec becomes 5 Jan next year; "by Friday" becomes that Friday. |
 | Write to the teacher | Say a message for the class teacher in your language ("she had fever yesterday, homework tomorrow"). Saathi writes a short, polite English note for the diary, then reads back what that English says, in your language, so you know before you send it. Copy it or send it on WhatsApp. The note says only what you said; if Prism thinks it adds anything, it warns you. |
 | Share with family | One tap sends the explanation (topic, key points, school words, the question for the child) to WhatsApp or any app, so the other parent or a grandparent can help too. On phones that allow it, the voice explanation goes along as an audio file. |
 | Works like an app | Add Saathi to the home screen (PWA). The diary and the app open even without internet; explanations and checks still need a connection. |
@@ -54,6 +55,8 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | Roman-typed Kannada or Hindi to native script | Transliteration | `/transliterate` |
 | Teacher's note: spoken note to clean text and dated items (tests, things to bring, homework) | Sarvam Dictate | `/v2/dictate` with `output_rules` (JSON) |
 | Teacher's note: which diary pages a noted test is about | Token Factory embeddings | `embeddinggemma-2`, `/v2/embeddings`, query and document task prefixes |
+| Snap the school diary: read the diary photo | Sarvam Vision (Document AI) | `/doc-ai/v1/job/parse`, `content_type: mixed` |
+| Snap the school diary: dated items + what it says, aloud | Sarvam 105B + Bulbul v4 | strict JSON schema; the next 7 days are named in the prompt; past dates move to the next year in code |
 | Write to the teacher: spoken message to a polite English diary note | Saaras v4 + Sarvam 105B | `codemix` transcript; 105B writes only the message, the greeting and sign-off are fixed text |
 | Write to the teacher: "does the note add anything the parent did not say?" | Sarvam Prism | one `noul` question |
 | Write to the teacher: what the English note really says, in the parent's language | Mayura / Sarvam Translate + Bulbul v4 | `/translate` of the English, then spoken |
@@ -97,6 +100,7 @@ Two earlier designs failed on these same 3 cases, which is why each point now ge
 | Teacher's note (Dictate + JSON + Bulbul reply) | 6.7 s Kannada note: both items and both dates right; 2.9–3.7 s | 2 runs, spoken by Bulbul, not a person |
 | Write to the teacher: faithfulness check | 4 real Kannada/English messages: Prism "adds something?" 0.03 to 0.09 (none flagged). A planted note with a reason the parent never said ("doctor appointment"): 0.98, flagged | 26 Dec, typed input, 1 run each |
 | Write to the teacher: time | 2.3 to 3.2 s for note + check + Kannada read-back (typed input) | 26 Dec, 2 runs |
+| Snap the school diary | 1 diary photo (6 lines, **a handwriting font, not real handwriting**): Vision read every line right (3.1–3.4 s); 5 of 5 items found; all 3 dates right after the fix (the first run put "5th Jan" in 2026 and left "by Friday" undated); 7.4–9.9 s to voice | 26 Dec, 3 runs |
 | Noted test to the right diary page (embeddings) | Right page ranked first for 5 of 5 notes | 5 notes x 8 page topics. Question-level meaning does not separate (numerator vs denominator scored 0.93), so embeddings are used only for topics |
 
 ### Eval 1: synthetic set (`eval/synthetic`, run with `node eval/run.mjs`)

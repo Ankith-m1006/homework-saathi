@@ -240,3 +240,14 @@ test('note match: top topic, near ones, nothing under the floor', async () => {
   assert.equal(parseItems('{"items":[{"kind":"exam","what":"x","date":"5 Jan"}]}').items[0].kind, 'other');
   assert.equal(parseItems('{"items":[{"kind":"test","what":"x","date":"5 Jan"}]}').items[0].date, '');
 });
+
+import { nextOccurrence, weekAhead, cleanItems } from '../src/diary.js';
+test('diary dates: a day and month with no year is the next one; weekdays are named for the model', () => {
+  const t = new Date('2026-12-26T12:00:00Z');
+  assert.equal(nextOccurrence('2026-01-05', t), '2027-01-05');
+  assert.equal(nextOccurrence('2026-12-27', t), '2026-12-27');
+  assert.equal(nextOccurrence('2026-12-20', t), '', 'a date a year away is more likely a misread than a plan');
+  assert.match(weekAhead(t), /Friday 2027-01-01/);
+  assert.match(weekAhead(t), /^Sunday 2026-12-27/);
+  assert.deepEqual(cleanItems([{ kind: 'x', what: 'a', date: 'soon' }, { what: '' }], t), [{ kind: 'other', subject: '', what: 'a', what_local: '', date: '' }]);
+});

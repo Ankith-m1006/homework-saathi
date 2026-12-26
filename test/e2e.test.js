@@ -272,3 +272,16 @@ test('write to the teacher: English diary note with a fixed greeting and sign-of
   const short = await fetch(u('/api/teacher'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'hi' }) });
   assert.equal((await short.json()).tooShort, true);
 });
+
+test('snap the school diary: Vision reads it, items come back dated (next year for 5 Jan), read aloud', async () => {
+  const img = readFileSync(new URL('../samples/diary-handwriting-font.png', import.meta.url));
+  const r = await fetch(u('/api/diary?lang=kn-IN&today=2026-12-26'), { method: 'POST', headers: { 'content-type': 'image/png' }, body: img });
+  assert.equal(r.status, 202);
+  const { id } = await r.json();
+  let s;
+  for (let i = 0; i < 50; i++) { s = await (await fetch(u('/api/job/' + id))).json(); if (s.stage === 'done' || s.stage === 'error') break; await new Promise((ok) => setTimeout(ok, 100)); }
+  assert.equal(s.stage, 'done', s.error);
+  assert.deepEqual(s.result.items.map((x) => [x.kind, x.date]), [['test', '2027-01-05'], ['bring', '2026-12-27']]);
+  assert.ok(s.result.audio && s.result.gist);
+  assert.equal((await fetch(u('/api/diary'), { method: 'POST', headers: { 'content-type': 'text/plain' }, body: 'x' })).status, 415);
+});
