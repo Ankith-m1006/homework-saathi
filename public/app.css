@@ -400,3 +400,5 @@ body{margin:0;background:var(--sf-2)}
 .t-local{font-size:14px;color:#4a4d6b;margin:4px 0 8px;white-space:pre-wrap}
 .t-warn{color:#8a4b00;background:#fff4e0;border-radius:8px;padding:6px 10px;font-size:13px}
 .t-acts{font-size:14px}
+.spot.install{background:linear-gradient(180deg,#eef1ff,#e3e8ff)}
+.share{display:flex;flex-direction:column;gap:6px;margin:12px 0}.share .btn{justify-content:center}

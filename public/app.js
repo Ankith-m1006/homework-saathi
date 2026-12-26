@@ -193,6 +193,28 @@ function openLesson(r) {
   refreshAmma();
 }
 
+// Share the explanation (text, and the voice as a file where the phone allows it) to WhatsApp or any app.
+function lessonText(r) {
+  const lines = [`📘 ${r.subject}: ${r.topic_local} (${r.topic_en})`, '', ...(r.glance || []).map((g) => `• ${g}`)];
+  if (r.terms?.length) lines.push('', ...r.terms.slice(0, 6).map((t) => `${t.en} = ${t.script || t.en} · ${t.meaning_local}`));
+  if (r.ask_child?.local) lines.push('', `❓ ${r.ask_child.local}`);
+  lines.push('', '— Homework Saathi');
+  return lines.join('\n');
+}
+$('l-share').addEventListener('click', async () => {
+  const r = currentLesson; if (!r) return;
+  const text = lessonText(r);
+  try {
+    if (navigator.canShare && r.audio) {
+      const bin = Uint8Array.from(atob(r.audio), (c) => c.charCodeAt(0));
+      const file = new File([bin], `${(r.topic_en || 'lesson').replace(/[^\w]+/g, '-')}.mp3`, { type: r.audioType || 'audio/mpeg' });
+      if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+    }
+    if (navigator.share) { await navigator.share({ text }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+});
+
 let trToken = 0;
 async function loadTranslation(r) {
   const me = ++trToken;
@@ -746,6 +768,15 @@ holdToTalk($('t-mic'), $('t-st'), 'Hold to say another message', async (blob) =>
     $('t-st').textContent = j.adds ? 'Read it before you send it.' : 'Here is your note. Copy it or send it.';
   } catch { $('t-st').textContent = 'No connection. Try again.'; }
 });
+
+// Installable app (PWA): register the service worker; offer "Add to home screen" when the browser allows it.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+let installEv = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEv = e; $('install').hidden = false; });
+addEventListener('appinstalled', () => { $('install').hidden = true; installEv = null; });
+$('install').addEventListener('click', async () => { if (!installEv) return; installEv.prompt(); await installEv.userChoice.catch(() => {}); installEv = null; $('install').hidden = true; });
 
 // Start last, once every part of the app above is defined.
 dress();

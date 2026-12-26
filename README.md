@@ -30,6 +30,8 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | This week in 1 minute | A spoken summary in their language, made only from the diary. |
 | Teacher's note | Say what the school diary or teacher said ("fractions test on 5 Jan, bring chart paper tomorrow"). Saathi writes it down as dated reminders, says it back, and links a test to the diary pages to revise. Dates are only what the parent said. |
 | Write to the teacher | Say a message for the class teacher in your language ("she had fever yesterday, homework tomorrow"). Saathi writes a short, polite English note for the diary, then reads back what that English says, in your language, so you know before you send it. Copy it or send it on WhatsApp. The note says only what you said; if Prism thinks it adds anything, it warns you. |
+| Share with family | One tap sends the explanation (topic, key points, school words, the question for the child) to WhatsApp or any app, so the other parent or a grandparent can help too. On phones that allow it, the voice explanation goes along as an audio file. |
+| Works like an app | Add Saathi to the home screen (PWA). The diary and the app open even without internet; explanations and checks still need a connection. |
 | Amma explains in English | With spoken consent, the child hears the page explained in English in the parent's own voice. Off by default, and the voice can be deleted any time. |
 
 ## Which Sarvam product does what

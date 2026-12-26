@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#fcfcfc">
 <title>Homework Saathi</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" href="assets/icon-192.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Instrument+Sans:wght@400..700&family=Noto+Sans+Kannada:wght@400..700&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Sans+Tamil:wght@400..700&family=Noto+Sans+Telugu:wght@400..700&family=Noto+Sans+Malayalam:wght@400..700&family=Noto+Sans+Bengali:wght@400..700&family=Noto+Sans+Gujarati:wght@400..700&family=Noto+Sans+Gurmukhi:wght@400..700&family=Noto+Sans+Oriya:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -61,6 +63,7 @@
         </div>
         <audio id="t-audio"></audio>
       </div>
+      <button class="spot install" type="button" id="install" hidden><b>Add Saathi to your home screen</b><span>Opens like an app. Your diary opens even without internet.</span></button>
       <div class="streak" id="streak" hidden><div class="dots" id="dots"></div><span id="streak-t"></span></div>
       <div class="samples" id="samples"><span class="sub">No homework at hand?</span> <button type="button" class="linkbtn2" id="try-page">Try a sample page</button> · <button type="button" class="linkbtn2" id="try-answers">a sample answer sheet</button></div>
       <div class="week" id="week" hidden></div>
@@ -169,6 +172,7 @@
     <div class="glance"><span class="mini">At a glance</span><ul id="l-glance"></ul></div>
     <div class="terms" id="l-terms"></div>
     <div class="ask"><span class="mini">Ask your child</span><span class="kn" id="l-ask"></span><span class="sub" id="l-ask-en"></span></div>
+    <div class="share"><button type="button" class="btn btn-out" id="l-share">Share on WhatsApp</button><span class="sub">Send this explanation, with the voice, to the other parent or a grandparent.</span></div>
     <div class="card trpage" id="l-tr"><div class="toggle"><div><span class="mini">Whole page in your language</span><div class="sub" id="l-tr-st">Translating the page…</div></div><span class="badge inf">Sarvam Translate</span></div><div class="md kn" id="l-tr-body"></div></div>
     <div class="card amma" id="amma">
       <div class="toggle"><div><div style="font-weight:600;font-size:14px">Amma explains in English</div><div class="sub">Your child hears this page explained in English, in your own voice. Only with your consent.</div></div><button class="sw2" type="button" id="amma-sw" role="switch" aria-checked="false" aria-label="Amma explains in English"></button></div>
