@@ -48,6 +48,7 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | Right, wrong or unsure for each answer, with a probability | Sarvam Prism | `sarvam-prism`, `/v2/systemone`, `choice` |
 | "Does this hint give the answer away?" and "Are these two answer keys the same?" | Sarvam Prism | `noul` questions |
 | Hear the parent (mixed Kannada and English) | Saaras v4 | `saaras:v4`, `mode=codemix`, the page's words as `keyterms` |
+| Live captions: the parent sees their words while they speak | Saaras v4 realtime | WebSocket `speech-to-text-realtime`, 16 kHz PCM relayed by our server (the key never reaches the browser); on Ask, Teach it back, Teacher's note and Write to the teacher |
 | Speak every reply in 11 languages | Bulbul v4 | `bulbul:v4-flash` |
 | Whole page in the parent's language | Sarvam document translation | `/translate/document/jobs` (ACADEMIC genre, style guidelines) |
 | Hints in the parent's language | Sarvam Translate | `sarvam-translate:v1` |
@@ -95,6 +96,7 @@ Two earlier designs failed on these same 3 cases, which is why each point now ge
 | Answer check time | 3.7–7.5 s | 7 runs |
 | Ask by voice or text, question to spoken reply | 3.2–6.6 s; one typed follow-up took 13 s | 9 runs |
 | Saaras on a mixed Kannada–English question | Word for word | 1 clip, spoken by Bulbul, not a person |
+| Live captions (27 Dec) | First words 1.3 s after speech starts; final Kannada-script text 0.16 s after let-go | 1 clip (4.7 s), relayed through our server; same clip in headless Chrome: first words at 1.5 s |
 | Whole-page translation | 18–21 s | 2 runs |
 | Word quiz judgements | 4 of 4 correct | 4 answers |
 | Teacher's note (Dictate + JSON + Bulbul reply) | 6.7 s Kannada note: both items and both dates right; 2.9–3.7 s | 2 runs, spoken by Bulbul, not a person |

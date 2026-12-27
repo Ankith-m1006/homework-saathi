@@ -302,7 +302,7 @@ $('l-ask-btn').addEventListener('click', () => openAsk(currentLesson));
 function addBubble(cls, html) { $('a-hint').hidden = true; const d = document.createElement('div'); d.className = 'bubble ' + cls; d.innerHTML = html; $('a-chat').appendChild(d); d.scrollIntoView({ block: 'end', behavior: 'smooth' }); return d; }
 
 async function ask(payload) {
-  const me = addBubble('me', payload.text ? esc(payload.text) : '<span class="kn">…</span>');
+  const me = addBubble('me', payload.text ? esc(payload.text) : payload.heard ? `${esc(payload.heard)}<small>You · live captions</small>` : '<span class="kn">…</span>');
   const ai = addBubble('ai', '<span class="sub">Listening…</span>');
   $('a-st').textContent = 'Working…';
   try {
@@ -341,8 +341,36 @@ $('a-form').addEventListener('submit', (e) => { e.preventDefault(); const t = $(
 // Hold to talk: record while a button is held (max 28 s; Saaras REST takes up to 30 s). Silence is never sent:
 // Saaras can invent words (even our keyterms) from silent audio.
 export const SILENCE_PEAK = 0.02;
-function holdToTalk(btn, status, idleText, onBlob) {
-  let rec = null, chunks = [], timer = null, peak = 1, meter = null;
+// Live captions (src/live.js): while the button is held, 16 kHz PCM goes over a WebSocket to Sarvam's realtime
+// Saaras v4 and the words appear as the parent speaks. Display only: the recording still goes to the REST call.
+function liveCaptions(ctx, src, onText) {
+  let ws;
+  try { ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live?lang=auto`); } catch { return null; }
+  ws.binaryType = 'arraybuffer';
+  const done = [], cur = { text: '' };
+  const show = () => onText([...done, cur.text].filter(Boolean).join(' '));
+  ws.onmessage = (m) => {
+    let e; try { e = JSON.parse(m.data); } catch { return; }
+    if (e.type === 'partial') { cur.text = e.text; show(); }
+    else if (e.type === 'final') { done.push(e.text); cur.text = ''; show(); }
+  };
+  const node = ctx.createScriptProcessor(4096, 1, 1);
+  const ratio = ctx.sampleRate / 16000;
+  node.onaudioprocess = (ev) => {
+    if (ws.readyState !== 1) return;
+    const inp = ev.inputBuffer.getChannelData(0), n = Math.floor(inp.length / ratio), out = new Int16Array(n);
+    for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, inp[Math.floor(i * ratio)])); out[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+    ws.send(out.buffer);
+  };
+  src.connect(node); node.connect(ctx.destination); // a ScriptProcessor only runs when connected; it outputs silence
+  return {
+    text: () => [...done, cur.text].filter(Boolean).join(' '),
+    end() { node.disconnect(); if (ws.readyState === 1) ws.send('end'); else ws.close(); setTimeout(() => ws.close(), 4000); },
+  };
+}
+
+function holdToTalk(btn, status, idleText, onBlob, { live = false } = {}) {
+  let rec = null, chunks = [], timer = null, peak = 1, meter = null, cap = null;
   async function start(e) {
     e.preventDefault();
     if (rec) return;
@@ -352,31 +380,33 @@ function holdToTalk(btn, status, idleText, onBlob) {
       rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
       chunks = []; peak = 0;
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
+        const ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume?.().catch(() => {});
+        const an = ctx.createAnalyser(); an.fftSize = 1024; const src = ctx.createMediaStreamSource(stream); src.connect(an);
+        cap = live ? liveCaptions(ctx, src, (t) => { status.textContent = t; }) : null;
         const buf = new Float32Array(an.fftSize);
         meter = setInterval(() => { an.getFloatTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v)); peak = Math.max(peak, m); btn.style.setProperty('--lvl', Math.min(1, m * 2.5).toFixed(2)); }, 60);
-        rec.addEventListener('stop', () => { clearInterval(meter); ctx.close().catch(() => {}); });
+        rec.addEventListener('stop', () => { clearInterval(meter); setTimeout(() => ctx.close().catch(() => {}), 300); });
       } catch { peak = 1; }
       rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
       rec.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        const heard = cap ? cap.text() : ''; cap = null;
         rec = null; btn.classList.remove('rec'); btn.style.setProperty('--lvl', 0);
         if (peak < SILENCE_PEAK) status.textContent = "I couldn't hear you. Hold the button and speak a little louder.";
-        else if (blob.size > 800) { status.textContent = idleText; onBlob(blob); } else status.textContent = 'Too short. Hold the button while you speak.';
+        else if (blob.size > 800) { status.textContent = idleText; onBlob(blob, heard); } else status.textContent = 'Too short. Hold the button while you speak.';
       };
       rec.start();
       btn.classList.add('rec'); status.textContent = 'Listening… let go when done';
       timer = setTimeout(stop, 28000);
     } catch { status.textContent = 'The microphone is off. Allow it in the browser, or type instead.'; }
   }
-  function stop() { clearTimeout(timer); if (rec && rec.state === 'recording') rec.stop(); }
+  function stop() { clearTimeout(timer); cap?.end(); if (rec && rec.state === 'recording') rec.stop(); }
   btn.addEventListener('pointerdown', start);
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, stop));
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-holdToTalk($('mic'), $('a-st'), 'Hold to ask in any language', (blob) => ask({ audio: blob }));
+holdToTalk($('mic'), $('a-st'), 'Hold to ask in any language', (blob, heard) => ask({ audio: blob, heard }), { live: true });
 
 async function transcribe(blob, keyterms = []) {
   const r = await fetch(`/api/listen?k=${encodeURIComponent(keyterms.join(','))}`, { method: 'POST', headers: { 'content-type': blob.type.split(';')[0] || 'audio/webm' }, body: blob });
@@ -664,7 +694,7 @@ function showTeach(x) {
   const log = store.get(tk(), []); log.unshift({ at: Date.now(), topic: teachLesson.topic_en, covered: x.covered, partly: x.partly, of: x.of }); store.set(tk(), log.slice(0, 40));
 }
 $('tb-form').addEventListener('submit', (e) => { e.preventDefault(); const v = $('tb-text').value.trim(); if (v) teach({ text: v }); });
-holdToTalk($('tb-mic'), $('tb-mst'), 'Hold and explain', (blob) => teach({ audio: blob }));
+holdToTalk($('tb-mic'), $('tb-mst'), 'Hold and explain', (blob) => teach({ audio: blob }), { live: true });
 function renderTeachCard() {
   const log = store.get(tk(), []);
   $('teachcard').hidden = !log.length;
@@ -764,7 +794,7 @@ holdToTalk($('n-mic'), $('n-st'), 'Hold and say another note', async (blob) => {
     $('n-st').textContent = `Noted ${j.items.length} thing${j.items.length === 1 ? '' : 's'}. Hold to add another.`;
     if (j.audio) { const a = $('n-audio'); a.src = `data:${j.audioType};base64,${j.audio}`; a.play().catch(() => {}); }
   } catch { $('n-st').textContent = 'No connection. Try again.'; }
-});
+}, { live: true });
 
 // Write to the teacher: spoken message -> polite English diary note (+ the same in the parent's language, read aloud)
 let tNote = null;
@@ -795,7 +825,7 @@ holdToTalk($('t-mic'), $('t-st'), 'Hold to say another message', async (blob) =>
     showTeacherNote(j);
     $('t-st').textContent = j.adds ? 'Read it before you send it.' : 'Here is your note. Copy it or send it.';
   } catch { $('t-st').textContent = 'No connection. Try again.'; }
-});
+}, { live: true });
 
 // Installable app (PWA): register the service worker; offer "Add to home screen" when the browser allows it.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

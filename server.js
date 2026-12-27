@@ -15,6 +15,7 @@ import { weeklySummary } from './src/summary.js';
 import { noteFromVoice, matchTopics } from './src/notes.js';
 import { noteForTeacher } from './src/teacher.js';
 import { diaryFromPhoto } from './src/diary.js';
+import { attachLive } from './src/live.js';
 import { consentFor, createVoice, voiceOf, deleteVoice, explainForChild } from './src/voiceclone.js';
 
 loadEnv();
@@ -279,5 +280,8 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) send(res, e.message === 'too large' ? 413 : 500, { error: e.message === 'too large' ? 'Photo is over 12 MB.' : 'Server error' });
   }
 });
+
+// Live captions over a WebSocket (src/live.js). One 'voice' cap hit per session.
+attachLive(server, { key: () => process.env.SARVAM_API_KEY, gate: (req) => { const r = allow('voice', clientIp(req)); return r.ok ? null : capMessage(r); } });
 
 server.listen(PORT, process.env.HOST || '127.0.0.1', () => console.log(`Homework Saathi on http://localhost:${PORT} (Sarvam key ${process.env.SARVAM_API_KEY ? 'loaded' : 'MISSING'})`));
