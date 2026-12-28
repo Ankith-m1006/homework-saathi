@@ -28,6 +28,7 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | Ask by voice | Hold the mic and ask, e.g. "ee fraction andre enu?". A spoken answer comes back, about that page. From home, ask about any schoolwork or pick a recent page: no page is guessed. Typing in English letters works too. |
 | School words | Each English term in the parent's script with its meaning. Tap to hear it. |
 | First open | A short welcome in their language: pick the language (10 Indian languages or English), what the child calls you (Amma, Appa, Ajji...), each child's name, class and board, the subjects they find hard, and where the data goes. Edit it any time from "Your profile", or delete everything on the phone. |
+| Kannada- or Hindi-medium pages | A page written in an Indian language is read again by Sarvam Vision in that language (read as English, a Kannada page came back garbled: "ಸಸ್ಯಗಳು" as "ಸನ್ಸ್ಗರು"; read as Kannada, word for word). The page translation then starts from that language, or is skipped when it is already yours. |
 | Pitched at the class | Each explanation is pitched at the child's class from the profile. |
 | No settings | The app picks the language from the parent's first words. |
 | Interface in your language | The app's own labels follow the language too (10 languages), translated once with Sarvam Translate by `eval/make-i18n.mjs`. |
@@ -169,7 +170,7 @@ Node 20 or later. No dependencies.
 ```bash
 echo "SARVAM_API_KEY=your-key" > .env      # or ../.env.local
 npm start                                  # http://localhost:5180
-npm test                                   # 57 tests, no key needed
+npm test                                   # 58 tests, no key needed
 ```
 
 `npm test` runs the real app against `test/fake-sarvam.js`, a local stand-in that answers in the shapes shown in Sarvam's public docs. It needs no key and spends no credits.

@@ -4,7 +4,7 @@
 // below the confidence line the parent is asked to check it themselves -> 105B writes what went wrong and one
 // guiding question for the parent to ask. Sarvam 105B has no image input, so Vision does all the reading.
 import * as sarvam from './sarvam.js';
-import { LANGS } from './explain.js';
+import { LANGS, pageLanguage } from './explain.js';
 
 export const UNSURE_BELOW = 0.75; // Prism confidence under this -> "please check this one yourself"
 
@@ -224,7 +224,9 @@ export async function checkAnswers(image, { mime = 'image/jpeg', lang = 'kn-IN',
   const L = LANGS[lang] || 'Kannada';
 
   stage('reading');
-  const parsed = await sarvam.visionParse(image, { mime, filename: mime.includes('png') ? 'answers.png' : 'answers.jpg', contentType: 'handwritten' });
+  let parsed = await sarvam.visionParse(image, { mime, filename: mime.includes('png') ? 'answers.png' : 'answers.jpg', contentType: 'handwritten' });
+  const pageLang = pageLanguage(parsed.markdown, lang); // answers written in Kannada/Hindi: read again in that language
+  if (pageLang !== 'en-IN') parsed = await sarvam.visionParse(image, { mime, filename: mime.includes('png') ? 'answers.png' : 'answers.jpg', contentType: 'handwritten', language: pageLang });
   mark('vision');
   if (worksheets.length) worksheet = matchWorksheet(parsed.markdown, worksheets)?.page || '';
 

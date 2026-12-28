@@ -125,7 +125,7 @@ const server = http.createServer(async (req, res) => {
       const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
       const src = /^[a-f0-9]{24}$/.test(ws) ? join(CACHE, `explain-${ws}.json`) : null;
       if (!src || !existsSync(src)) return send(res, 404, { error: 'Take the photo again first.' });
-      return send(res, 202, { id: startTextJob(`translate-${ws}-${lang}`, () => translatePage(JSON.parse(readFileSync(src, 'utf8')).page || '', { lang })) });
+      return send(res, 202, { id: startTextJob(`translate-${ws}-${lang}`, () => (() => { const l = JSON.parse(readFileSync(src, 'utf8')); return translatePage(l.page || '', { lang, source: l.pageLang || 'en-IN' }); })()) });
     }
     // Teach it back: the parent explains the page in their own words (audio body or JSON {text}).
     if (req.method === 'POST' && url.pathname === '/api/teachback') {

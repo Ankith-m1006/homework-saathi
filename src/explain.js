@@ -15,6 +15,15 @@ export const SCRIPT = {
   'pa-IN': [0x0a00, 0x0a7f], 'od-IN': [0x0b00, 0x0b7f],
 };
 
+// Which language a page is written in, from Sarvam Vision's first read. A Kannada- or Hindi-medium page read with
+// language en-IN comes back garbled but still in its own script ("ಸಸ್ಯಗಳು" -> "ಸನ್ಸ್ಗರು"); read with kn-IN it is
+// word-perfect (eval/vis-lang.mjs). Hindi and Marathi share a script: the parent's own language wins.
+export function pageLanguage(text, parentLang = 'kn-IN') {
+  const order = [parentLang, ...Object.keys(SCRIPT).filter((l) => l !== parentLang && l !== 'mr-IN')];
+  for (const l of order) if (SCRIPT[l] && scriptShare(text, l) >= 0.4) return l;
+  return 'en-IN';
+}
+
 // Share of letters in the language's own script (English school words inside the sentence are allowed).
 export function scriptShare(text, lang) {
   const r = SCRIPT[lang];
@@ -61,9 +70,10 @@ export const EXPLAIN_SCHEMA = {
   },
 };
 
-export function explainPrompt(pageText, kind, lang, grade = null, board = null) {
+export function explainPrompt(pageText, kind, lang, grade = null, board = null, pageLang = 'en-IN') {
   const L = LANGS[lang] || 'Kannada';
-  const forClass = (grade ? `\n- The child is in Class ${grade}. Pitch the explanation and the question for the child at that class: simple words for the early classes, a little more for the later ones.` : '') + (board ? `\n- The school follows the ${board} syllabus; use the terms that syllabus uses.` : '');
+  const medium = pageLang !== 'en-IN' ? `\n- This page is written in ${LANGS[pageLang]}, not English (${LANGS[pageLang]}-medium or a ${LANGS[pageLang]} lesson). Explain it the same way; terms are the harder ${LANGS[pageLang]} or English words on it, with script as written on the page.` : '';
+  const forClass = medium + (grade ? `\n- The child is in Class ${grade}. Pitch the explanation and the question for the child at that class: simple words for the early classes, a little more for the later ones.` : '') + (board ? `\n- The school follows the ${board} syllabus; use the terms that syllabus uses.` : '');
   return [
     {
       role: 'system',
@@ -91,14 +101,16 @@ export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', 
   const mark = (k) => { timings[k] = Date.now() - t0; };
 
   stage('reading');
-  const [parsed, sorted] = await Promise.all([
+  let [parsed, sorted] = await Promise.all([
     sarvam.visionParse(image, { mime, filename: mime.includes('png') ? 'page.png' : 'page.jpg', contentType: 'mixed' }),
     sarvam.visionClassify(image, { mime, filename: mime.includes('png') ? 'page.png' : 'page.jpg' }).catch((e) => ({ error: e.message })),
   ]);
-  mark('vision');
   const kind = pickKind(sorted.raw) || 'worksheet';
   const sortedBy = sorted.raw?.result ? { type: sorted.raw.result.type, confidence: sorted.raw.result.confidence, reasoning: sorted.raw.result.reasoning } : null;
   // A blurry or empty photo: say so, never explain a guess (and never cache it, so a retake is fresh).
+  const pageLang = pageLanguage(parsed.markdown, lang);
+  if (pageLang !== 'en-IN') parsed = await sarvam.visionParse(image, { mime, filename: mime.includes('png') ? 'page.png' : 'page.jpg', contentType: 'mixed', language: pageLang });
+  mark('vision');
   const readWords = (String(parsed.markdown).match(/[\p{L}\p{N}]{2,}/gu) || []).length;
   if (readWords < 6) return { unreadable: true, kind, readWords, timings };
   // The child's own answers, snapped with the main button: the app sends it to "Check answers" instead.
@@ -109,7 +121,7 @@ export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', 
   // "Maths, Fractions" (the model anchored on an example); if no word is on the page, generate again.
   let data, usage;
   for (let attempt = 0; attempt < 2; attempt++) {
-    ({ data, usage } = await sarvam.chat({ messages: explainPrompt(parsed.markdown, kind, lang, grade, board), schema: EXPLAIN_SCHEMA, maxTokens: 4000, temperature: attempt ? 0 : 0.2 }));
+    ({ data, usage } = await sarvam.chat({ messages: explainPrompt(parsed.markdown, kind, lang, grade, board, pageLang), schema: EXPLAIN_SCHEMA, maxTokens: 4000, temperature: attempt ? 0 : 0.2 }));
     const ok = grounded(data, parsed.markdown), says = speaksLanguage(data, lang);
     if (ok && says) break;
     console.log(`[explain] ${ok ? '' : `not grounded (${data.subject} / ${data.topic_en}) `}${says ? '' : `spoken not in ${lang} (${String(data.spoken || '').length} chars)`}, retrying`);
@@ -124,7 +136,7 @@ export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', 
   ]);
   mark('voice');
 
-  return { kind, classify: sortedBy, page: parsed.markdown, lang, ...data, terms, audio: voice.audio.toString('base64'), audioType: voice.type, usage, timings };
+  return { kind, classify: sortedBy, page: parsed.markdown, pageLang, lang, ...data, terms, audio: voice.audio.toString('base64'), audioType: voice.type, usage, timings };
 }
 
 export function grounded(data, page) {

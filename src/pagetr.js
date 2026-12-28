@@ -8,9 +8,11 @@ Keep every number, fraction, blank (____) and question number exactly as written
 After each English school term (numerator, denominator, fraction, noun, verb, photosynthesis...), keep the English word in brackets once, e.g. ಅಂಶ (numerator).
 Plain, simple words. Keep markdown headings and lists.`;
 
-export async function translatePage(pageMd, { lang = 'kn-IN', stage = () => {} } = {}) {
+export async function translatePage(pageMd, { lang = 'kn-IN', source = 'en-IN', stage = () => {} } = {}) {
   stage('translating');
   if (!pageMd.trim()) throw new Error('empty page');
-  const out = await sarvam.translateDocument(pageMd, { target: lang, guidelines: guidelines(lang) });
+  // Already in the parent's language (a Kannada-medium page for a Kannada parent): nothing to translate.
+  if (source === lang) return { lang, translated: pageMd, same: true, timings: { translate: 0 } };
+  const out = await sarvam.translateDocument(pageMd, { target: lang, source: sarvam.docLang(source), guidelines: guidelines(lang) });
   return { lang, translated: out.text, timings: { translate: out.ms } };
 }

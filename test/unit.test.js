@@ -299,3 +299,11 @@ test('answer sheet is checked against its own page, never a different one', asyn
   assert.equal(matchWorksheet('1. the moon goes round the earth  2. stars twinkle at night', [fractions]), null);
   assert.equal(matchWorksheet('1) 1\n2) 8\n3) 2', [fractions, plants]).page, fractions.page); // numbers only: most recent page
 });
+
+test('page language: Kannada- and Hindi-medium pages are read in their own language', async () => {
+  const { pageLanguage } = await import('../src/explain.js');
+  assert.equal(pageLanguage('ಘರ 3: ಸಮೂ ಸುತಳಿನ ಸನ್ಸ್ಗರು\n1. ಸನ್ಸ್ದ ಎರಡು ಧಾಗಾಗಳನ್ನು ಹೇರಿಸಿ.', 'hi-IN'), 'kn-IN');
+  assert.equal(pageLanguage('पाठ 2: हमारे आसपास के पौधे', 'mr-IN'), 'mr-IN'); // shared script: the parent's language
+  assert.equal(pageLanguage('पाठ 2: हमारे आसपास के पौधे', 'kn-IN'), 'hi-IN');
+  assert.equal(pageLanguage('# Chapter 6: Plants Around Us\n1. Name two parts (ಭಾಗ) of a plant.', 'kn-IN'), 'en-IN');
+});
