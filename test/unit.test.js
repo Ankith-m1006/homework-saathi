@@ -273,3 +273,17 @@ test('speech tidy-up before Bulbul (round-trip findings)', async () => {
   assert.equal(forSpeech('फीस ₹125.50 है।', 'hi-IN'), 'फीस 125 रुपये 50 पैसे है।');
   assert.equal(forSpeech('Read Ch. 3, pp. 45-47, and solve Q. 2(a) to 2(d) by Fri.', 'en-IN'), 'Read Chapter 3, pages 45 to 47, and solve Question 2 a to 2 d by Friday.');
 });
+
+test('two things to ask this week: grounded in the week, no invented numbers', async () => {
+  const { groundedAsk, askTemplate, cleanFacts } = await import('../src/summary.js');
+  const f = cleanFacts({ weak: [{ concept: 'comparing fractions', missed: 2 }], pages: [{ subject: 'EVS', topic: 'Plants and water' }] });
+  assert.ok(groundedAsk({ en: 'Can you show me how you compare fractions with a roti?', local: 'ರೊಟ್ಟಿಯಿಂದ ತೋರಿಸು?', about: 'comparing fractions' }, f));
+  assert.ok(!groundedAsk({ en: 'What did you do at football?', local: 'ಫುಟ್‌ಬಾಲ್?', about: 'football' }, f));
+  assert.ok(!groundedAsk({ en: 'Is 3/4 bigger than 9 fractions?', local: 'ಹೌದಾ?', about: 'fractions' }, f));
+  assert.ok(!groundedAsk({ en: 'Tell me about plants and water.', local: 'ಹೇಳು', about: 'plants' }, f));
+  const t = askTemplate(f);
+  assert.equal(t.length, 2);
+  assert.match(t[0].en, /comparing fractions/);
+  assert.match(t[1].en, /Plants and water/);
+  assert.deepEqual(askTemplate(cleanFacts({})), []);
+});

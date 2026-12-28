@@ -39,6 +39,56 @@ export function template(f, L) {
   return parts.join(' ');
 }
 
+// "Two things to ask your child this week" (idea from trying Saath's after-call memory in Checkpoint 4).
+// Built from the same facts: weak spots first, then topics. Each question must name a topic or concept from the
+// facts, carry no number that isn't in them, and be a real question; otherwise a fixed template is used.
+export const ASK_SCHEMA = {
+  name: 'ask_child',
+  schema: {
+    type: 'object', additionalProperties: false, required: ['questions'],
+    properties: { questions: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['en', 'local', 'about'],
+      properties: { en: { type: 'string' }, local: { type: 'string' }, about: { type: 'string' } } } } },
+  },
+};
+
+const words = (t) => new Set(String(t).toLowerCase().match(/[a-z]{4,}/g) || []);
+export function groundedAsk(q, f) {
+  const allowed = [...f.weak.map((w) => w.concept), ...f.pages.map((p) => p.topic)].join(' ');
+  const have = words(allowed);
+  const hits = [...words(`${q.en} ${q.about}`)].filter((w) => have.has(w));
+  return hits.length > 0 && /\?\s*$/.test(q.en.trim()) && onlyKnownNumbers(`${q.en} ${q.local}`, f) && q.local.trim().length > 5;
+}
+
+export function askTemplate(f) {
+  const out = [];
+  if (f.weak[0]) out.push({ en: `Can you show me how you do ${f.weak[0].concept}, step by step?`, about: f.weak[0].concept });
+  for (const p of f.pages) {
+    if (out.length >= 2) break;
+    const repeats = out.some((o) => [...words(p.topic)].some((w) => words(o.about).has(w) || words(o.about).has(w.replace(/s$/, '')) || [...words(o.about)].some((x) => x.startsWith(w.slice(0, 6)))));
+    if (p.topic && !repeats) out.push({ en: `What did you learn about ${p.topic} this week? Can you explain it to me?`, about: p.topic });
+  }
+  return out.slice(0, 2);
+}
+
+export async function askThisWeek(f, lang = 'kn-IN') {
+  if (!f.weak.length && !f.pages.length) return [];
+  const L = LANGS[lang] || 'Kannada';
+  try {
+    const { data } = await sarvam.chat({
+      maxTokens: 1200, reasoning: 'none', temperature: 0.4, schema: ASK_SCHEMA,
+      messages: [
+        { role: 'system', content: `From this week's homework facts, write exactly 2 short open questions a parent can ask their child at home, in simple spoken ${L} (local) and English (en).
+Ask about a weak spot first if there is one, then a topic. "about" = the concept or topic it is about, copied from the facts. The child should have to explain or show, not answer yes/no. Never state an answer. No numbers that are not in the facts.` },
+        { role: 'user', content: JSON.stringify({ weak: f.weak, pages: f.pages, child: f.child }) },
+      ],
+    });
+    const good = (data.questions || []).filter((q) => groundedAsk(q, f)).slice(0, 2);
+    if (good.length === 2) return good.map(({ en, local, about }) => ({ en, local, about }));
+  } catch (e) { console.log('[ask] model failed', e.message); }
+  const t = askTemplate(f);
+  return Promise.all(t.map(async (q) => ({ ...q, local: lang.startsWith('en') ? q.en : await sarvam.translate(q.en, lang) })));
+}
+
 export async function weeklySummary(rawFacts, { lang = 'kn-IN' } = {}) {
   const f = cleanFacts(rawFacts);
   const L = LANGS[lang] || 'Kannada';
@@ -56,6 +106,6 @@ Speak TO the parent as "you". The child did the homework; the parent learned the
     if (t && onlyKnownNumbers(t, f)) text = t.trim(); else console.log("[summary] rejected:", (t || "").replace(/\s+/g, " ").slice(0, 200));
   }
   if (!text) { source = 'template'; text = lang.startsWith('en') ? template(f, L) : await sarvam.translate(template(f, L), lang); }
-  const voice = await sarvam.speak(text, { language: lang });
-  return { text, source, audio: voice.audio.toString('base64'), audioType: voice.type };
+  const [voice, ask] = await Promise.all([sarvam.speak(text, { language: lang }), askThisWeek(f, lang)]);
+  return { text, source, ask, audio: voice.audio.toString('base64'), audioType: voice.type };
 }

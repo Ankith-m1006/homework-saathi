@@ -554,7 +554,8 @@ $('summary').addEventListener('click', async () => {
   $('sum-t').textContent = 'Making your summary…';
   try {
     const j = await postJSON(`/api/summary?lang=${encodeURIComponent(lang.value)}`, { facts: weekFacts() });
-    $('sum-t').innerHTML = `Playing · tap to hear again<span class="said">${esc(j.text)}</span>`;
+    const ask = (j.ask || []).map((q) => `<li><span class="kn">${esc(q.local)}</span><small>${esc(q.en)}</small></li>`).join('');
+    $('sum-t').innerHTML = `Playing · tap to hear again<span class="said">${esc(j.text)}</span>` + (ask ? `<span class="ask"><b>Two things to ask your child this week</b><ol>${ask}</ol></span>` : '');
     stopAudio(); const a = $('sum-audio'); a.src = `data:${j.audioType};base64,${j.audio}`; a.play().catch(() => {});
   } catch (e) { $('sum-t').textContent = e.message; }
   sumBusy = false;

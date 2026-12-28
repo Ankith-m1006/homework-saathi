@@ -33,7 +33,7 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 | Weak spots | Mistakes grouped by concept ("half of a number"). One tap gives 3 fresh practice questions, and the child's answers are checked. |
 | Now you teach it | The parent explains the page in their own words, as if teaching the child, by voice or typing. Saathi shows which key points they explained, partly explained, left out or got wrong, and speaks one coaching tip. Progress shows on the home screen. |
 | Word bank quiz | "What does *denominator* mean?" The parent answers in their own language, by voice or typing. |
-| This week in 1 minute | A spoken summary in their language, made only from the diary. |
+| This week in 1 minute | A spoken summary in their language, made only from the diary, plus two things to ask the child this week (a weak spot first, then a topic), in their language and English. |
 | Teacher's note | Say what the school diary or teacher said ("fractions test on 5 Jan, bring chart paper tomorrow"). Saathi writes it down as dated reminders, says it back, and links a test to the diary pages to revise. Dates are only what the parent said. |
 | Snap the school diary | Or take a photo of the teacher's diary entry or a school notice. Saathi reads it (even handwriting), adds the tests, things to bring and homework to the same reminders, and tells you in your language what the note says, including fees or holidays. "5th Jan" written on 26 Dec becomes 5 Jan next year; "by Friday" becomes that Friday. |
 | Write to the teacher | Say a message for the class teacher in your language ("she had fever yesterday, homework tomorrow"). Saathi writes a short, polite English note for the diary, then reads back what that English says, in your language, so you know before you send it. Copy it or send it on WhatsApp. The note says only what you said; if Prism thinks it adds anything, it warns you. |
@@ -81,6 +81,7 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 - **Rows must match the page.** If 105B returns question rows that don't match the handwriting it read, they are retried. Live, this caught rows copied from the prompt's own examples.
 - **No silence goes to speech-to-text.** The mic level is measured while recording. Live, Saaras returned one of our keyterms from a silent clip.
 - **No made-up numbers in the weekly summary.** Every number must come from the diary, or the text is rejected, retried, or replaced by a plain template.
+- **The two questions come from the week too.** Each must name a weak spot or topic from the diary, end as a real question and carry no number that isn't in the diary; otherwise fixed questions about the weak spot and a different topic are translated instead.
 - **Voice only with consent.** The parent reads a consent sentence aloud, and Saaras must hear its key words before any voice is created. We keep our own consent record because the API has no consent field. "Delete my voice" removes both the voice and the record.
 - **The key stays on the server.** The browser never sees it.
 
