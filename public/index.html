@@ -77,12 +77,12 @@
     <div class="home-body">
       <button class="snap3" type="button" id="snap">
         <span class="gtile f-in"></span>
-        <span><span class="kn" data-i18n="snap">ಇಂದಿನ ಹೋಮ್‌ವರ್ಕ್ ಫೋಟೋ ತೆಗೆಯಿರಿ</span><small>Take a photo of today's homework</small><span class="go">Open camera</span></span>
+        <span><span class="kn" data-i18n="snap">ಇಂದಿನ ಹೋಮ್‌ವರ್ಕ್ ಫೋಟೋ ತೆಗೆಯಿರಿ</span><small>Take a photo of today's homework</small><span class="go" data-i18n="openCamera">Open camera</span></span>
       </button>
       <input type="file" id="file" accept="image/jpeg,image/png" capture="environment" hidden>
       <input type="file" id="file-check" accept="image/jpeg,image/png" capture="environment" hidden>
       <input type="file" id="file-pick" accept="image/jpeg,image/png" hidden>
-      <p class="pickline"><button type="button" class="linkbtn2" id="pick">🖼 Or choose a photo from the gallery or WhatsApp</button></p>
+      <p class="pickline"><button type="button" class="linkbtn2" id="pick">🖼 <span data-i18n="pickGallery">Or choose a photo from the gallery or WhatsApp</span></button></p>
       <div class="acts">
         <button class="act" type="button" id="t-check"><span class="gtile f-or"></span><span class="kn" data-i18n="check">ಉತ್ತರ ಪರಿಶೀಲಿಸಿ</span><span class="sub">Check answers</span></button>
         <button class="act" type="button" id="t-ask"><span class="gtile f-gr"></span><span class="kn" data-i18n="ask">ಪ್ರಶ್ನೆ ಕೇಳಿ</span><span class="sub">Ask by voice</span></button>
@@ -208,7 +208,7 @@
   <section class="screen" id="v-lesson" hidden>
     <div class="bar"><span class="ttl"><button class="back" type="button" data-home aria-label="Back">‹</button>Lesson</span><span class="chip" id="l-kind"></span></div>
     <div class="page"><span class="tag" id="l-subject"></span><span class="kn" id="l-topic"></span><span class="sub" id="l-topic-en"></span></div>
-    <div class="notehw" id="l-other" hidden><b>This doesn't look like a homework page.</b> Saathi explains what it could read, but for the best help take a photo of a textbook page or worksheet. <button type="button" class="linkbtn2" id="l-retake">Take another photo</button></div>
+    <div class="notehw" id="l-other" hidden><span data-i18n="notHomework">This doesn't look like a homework page. For the best help, take a photo of a textbook page or worksheet.</span> <button type="button" class="linkbtn2" id="l-retake" data-i18n="retake">Take another photo</button></div>
     <button class="player" type="button" id="l-play" aria-label="Play the explanation">
       <span class="play" aria-hidden="true"><svg width="12" height="14" viewBox="0 0 12 14" id="l-icon"><path d="M0 0l12 7-12 7z" fill="#fff"/></svg></span>
       <span class="prog"><span class="wave" aria-hidden="true"></span><span class="track"><i id="l-bar"></i></span></span>

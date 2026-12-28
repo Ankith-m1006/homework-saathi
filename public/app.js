@@ -148,7 +148,7 @@ async function run(file, flow = 'explain', { raw = false } = {}) {
       const s = await (await fetch(`/api/job/${j.id}`)).json();
       if (s.stage === 'error') throw new Error(s.error);
       if (s.stage === 'done') {
-        if (s.result.unreadable) throw Object.assign(new Error("I couldn't read enough on this photo. Take it again in good light, with the whole page flat in the frame."), { retake: true });
+        if (s.result.unreadable) throw Object.assign(new Error(T().unreadable), { retake: true });
         if (s.result.redirect === 'check' && flow === 'explain') return run(file, 'check', { raw });
         if (!s.result.noAnswers) save(s.result);
         return flow === 'check' ? openCheck(s.result) : openLesson(s.result);
@@ -157,7 +157,7 @@ async function run(file, flow = 'explain', { raw = false } = {}) {
     }
   } catch (err) {
     const offline = !navigator.onLine || /failed to fetch|networkerror|load failed/i.test(err.message);
-    $('w-err').innerHTML = `${esc(offline ? 'No internet right now. Your diary still opens; try this again when you are back online.' : err.message)} <button type="button" class="linkbtn2" data-retake>Take another photo</button>`;
+    $('w-err').innerHTML = `${esc(offline ? T().offline : err.message)} <button type="button" class="linkbtn2" data-retake>${esc(T().retake)}</button>`;
     $('w-err').querySelector('[data-retake]').addEventListener('click', () => $(flow === 'check' ? 'file-check' : 'file').click());
     $('w-err').hidden = false;
   }
@@ -322,12 +322,12 @@ const latestLesson = () => store.get(dk(), []).find((d) => d.kind !== 'answer_sh
 const GENERAL = { general: true, pageId: 'general', subject: '', topic_en: '', terms: [] };
 function drawAskTarget() {
   const recent = store.get(dk(), []).filter((d) => d.kind !== 'answer_sheet' && d.result?.pageId).slice(0, 4).map((d) => d.result);
-  const chips = [GENERAL, ...recent].map((l) => `<button type="button" class="kid${l.pageId === askLesson.pageId ? ' on' : ''}" data-p="${esc(l.pageId)}">${esc(l.general ? 'Any schoolwork' : l.topic_en)}</button>`).join('');
-  $('a-page').innerHTML = `<span class="sub">Ask about:</span> <span class="kids">${chips}</span>`;
+  const chips = [GENERAL, ...recent].map((l) => `<button type="button" class="kid${l.pageId === askLesson.pageId ? ' on' : ''}" data-p="${esc(l.pageId)}">${esc(l.general ? T().anySchoolwork : l.topic_en)}</button>`).join('');
+  $('a-page').innerHTML = `<span class="sub">${esc(T().askAbout)}:</span> <span class="kids">${chips}</span>`;
   $('a-page').querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => {
     askLesson = b.dataset.p === 'general' ? GENERAL : recent.find((l) => l.pageId === b.dataset.p) || GENERAL; drawAskTarget();
   }));
-  $('a-keys').textContent = askLesson.general ? 'Ask anything about schoolwork. For a page, take a photo or pick it above.' : 'keyterms: ' + (askLesson.terms || []).slice(0, 3).map((t) => t.en).join(', ');
+  $('a-keys').textContent = askLesson.general ? T().askGeneral : 'keyterms: ' + (askLesson.terms || []).slice(0, 3).map((t) => t.en).join(', ');
 }
 function openAsk(lesson) {
   askLesson = lesson || GENERAL;
@@ -342,7 +342,7 @@ function addBubble(cls, html) { $('a-hint').hidden = true; const d = document.cr
 
 async function ask(payload) {
   const me = addBubble('me', payload.text ? esc(payload.text) : payload.heard ? `${esc(payload.heard)}<small>You · live captions</small>` : '<span class="kn">…</span>');
-  const ai = addBubble('ai', '<span class="sub">Listening…</span>');
+  const ai = addBubble('ai', `<span class="sub">${esc(T().listening)}…</span>`);
   $('a-st').textContent = 'Working…';
   try {
     const opts = payload.audio ? { headers: { 'content-type': payload.audio.type.split(';')[0] || 'audio/webm' }, body: payload.audio } : { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: payload.text }) };

@@ -90,7 +90,19 @@ const EXAMPLE = { 'en-IN': 'what is a fraction?', 'kn-IN': 'ee fraction andre en
 const FIXED = {"note": {"kn-IN": "ಶಾಲೆಯ ಸೂಚನೆ", "hi-IN": "स्कूल की सूचना", "ta-IN": "பள்ளி குறிப்பு", "te-IN": "స్కూల్ సూచన", "ml-IN": "സ്കൂൾ അറിയിപ്പ്", "mr-IN": "शाळेची सूचना", "bn-IN": "স্কুলের নোট", "gu-IN": "શાળાની સૂચના", "pa-IN": "ਸਕੂਲ ਦੀ ਸੂਚਨਾ", "od-IN": "ସ୍କୁଲ ସୂଚନା", "en-IN": "School note"}, "toTeacher": {"kn-IN": "ಶಿಕ್ಷಕರಿಗೆ ಬರೆಯಿರಿ", "hi-IN": "शिक्षक को लिखें", "ta-IN": "ஆசிரியருக்கு எழுதுங்கள்", "te-IN": "ఉపాధ్యాయులకు వ్రాయండి", "ml-IN": "അധ്യാപകർക്ക് എഴുതുക", "mr-IN": "शिक्षकांना लिहा", "bn-IN": "শিক্ষককে লিখুন", "gu-IN": "શિક્ષકને લખો", "pa-IN": "ਅਧਿਆਪਕ ਨੂੰ ਲਿਖੋ", "od-IN": "ଶିକ୍ଷକଙ୍କୁ ଲେଖନ୍ତୁ", "en-IN": "Write to the teacher"}};
 const KIN = {"kn-IN": ["ಅಮ್ಮ", "ಅಪ್ಪ", "ಅಜ್ಜಿ", "ಅಜ್ಜ"], "hi-IN": ["माँ", "पापा", "दादी", "दादा"], "ta-IN": ["அம்மா", "அப்பா", "பாட்டி", "தாத்தா"], "te-IN": ["అమ్మ", "నాన్న", "అమ్మమ్మ", "తాతయ్య"], "ml-IN": ["അമ്മ", "അച്ഛൻ", "അമ്മൂമ്മ", "അപ്പൂപ്പൻ"], "mr-IN": ["आई", "बाबा", "आजी", "आजोबा"], "bn-IN": ["মা", "বাবা", "ঠাকুমা", "দাদু"], "gu-IN": ["મમ્મી", "પપ્પા", "દાદી", "દાદા"], "pa-IN": ["ਮੰਮੀ", "ਪਾਪਾ", "ਦਾਦੀ", "ਦਾਦਾ"], "od-IN": ["ମା", "ବାପା", "ଜେଜେମା", "ଜେଜେବାପା"], "en-IN": ["Mom", "Dad", "Grandma", "Grandpa"]};
 
-const BATCHES = [SRC, SRC2, SRC3, SRC4];
+const SRC5 = {
+  openCamera: ['Open camera', null],
+  pickGallery: ['Or choose a photo from the gallery or WhatsApp', null],
+  retake: ['Take another photo', null],
+  unreadable: ["I couldn't read enough on this photo. Take it again in good light, with the whole page flat in the frame.", null],
+  offline: ['No internet right now. Your diary still opens; try this again when you are back online.', null],
+  notHomework: ["This doesn't look like a homework page. For the best help, take a photo of a textbook page or worksheet.", null],
+  askAbout: ['Ask about', null],
+  anySchoolwork: ['Any schoolwork', null],
+  askGeneral: ['Ask anything about schoolwork. For a page, take a photo or pick it above.', null],
+  listening: ['Listening', null],
+};
+const BATCHES = [SRC, SRC2, SRC3, SRC4, SRC5];
 const keys = BATCHES.flatMap((b) => Object.keys(b));
 const ALL = Object.assign({}, ...BATCHES);
 const inputOf = (b) => Object.keys(b).map((k, i) => `${i + 1}. ${b[k][0]}`).join('\n');
@@ -103,7 +115,7 @@ const ascii = (s) => s.replace(/[\u0966-\u096F\u09E6-\u09EF\u0A66-\u0A6F\u0AE6-\
 // Lines come back numbered, after an optional preamble ("Translation:"); sometimes without numbers at all,
 // then they are taken in order only if the count matches exactly. A closing full stop or danda is dropped
 // from labels; the two real sentences keep theirs. Odia replies write the danda as ' |'.
-const KEEP_STOP = new Set(['unsure', 'right', 'teachIntro', 'tooShort', 'welcomeSub', 'tour1', 'tour2', 'tour3', 'deleteSure', 'pickLang', 'youAre', 'childClass', 'board', 'hardSubjects', 'dataNote']);
+const KEEP_STOP = new Set(['unsure', 'right', 'teachIntro', 'tooShort', 'welcomeSub', 'tour1', 'tour2', 'tour3', 'deleteSure', 'pickLang', 'youAre', 'childClass', 'board', 'hardSubjects', 'dataNote', 'unreadable', 'offline', 'notHomework', 'askGeneral']);
 function parse(text, n, bkeys) {
   const all = ascii(text).replace(/ \|/g, '।').split('\n').map((l) => l.trim()).filter(Boolean);
   let out = [];

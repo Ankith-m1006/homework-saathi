@@ -291,7 +291,9 @@ const server = http.createServer(async (req, res) => {
     const rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
     const path = normalize(join(PUB, rel));
     if (!path.startsWith(PUB) || !existsSync(path)) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' });
+    // the app's own code is checked with the server every time, so a new deploy reaches phones at once
+    const code = ['.html', '.js', '.css', '.webmanifest'].includes(extname(path));
+    res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream', 'cache-control': code ? 'no-cache' : 'public, max-age=86400' });
     res.end(readFileSync(path));
   } catch (e) {
     console.log('[server]', e.message);
