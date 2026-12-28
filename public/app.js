@@ -38,7 +38,12 @@ function dress(root = document) {
 
 // ---------- views ----------
 const views = ['home', 'work', 'lesson', 'check', 'ask', 'practice', 'words', 'teach', 'start'];
-function show(v) { views.forEach((x) => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v !== 'lesson') stopAudio(); }
+function show(v, fromHistory = false) {
+  views.forEach((x) => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v !== 'lesson') stopAudio();
+  // The phone's Back button goes back a screen instead of closing the app.
+  if (!fromHistory) { if (v === 'home') history.replaceState({ v }, ''); else history.pushState({ v }, ''); }
+}
+addEventListener('popstate', (e) => { const v = e.state?.v || 'home'; if (v === 'home') renderHome(); show(views.includes(v) ? v : 'home', true); });
 document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { renderHome(); show('home'); }));
 
 // ---------- language ----------
@@ -93,6 +98,8 @@ const when = (t) => { const d = new Date(t); const today = new Date().toDateStri
 const kindLabel = (k) => ({ textbook: 'Textbook page', worksheet: 'Worksheet', answer_sheet: 'Answer sheet', other: 'Photo' })[k] || 'Page';
 
 $('t-check').addEventListener('click', () => $('file-check').click());
+$('pick').addEventListener('click', () => $('file-pick').click());
+$('file-pick').addEventListener('change', (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(f); });
 $('file-check').addEventListener('change', (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(f, 'check'); });
 document.querySelectorAll('[data-soon]').forEach((b) => b.addEventListener('click', () => { b.querySelector('.sub').textContent = 'Coming in the next build'; }));
 
@@ -132,7 +139,7 @@ async function run(file, flow = 'explain', { raw = false } = {}) {
     const blob = raw ? file : await shrink(file).catch(() => file);
     // recent explained pages of this child; the server picks the one this answer sheet belongs to (or none)
     const ws = flow === 'check' ? store.get(dk(), []).filter((d) => d.kind !== 'answer_sheet' && d.result?.pageId).slice(0, 5).map((d) => d.result.pageId).join(',') : '';
-    const grade = flow === 'explain' && currentChild().grade ? `&grade=${currentChild().grade}` : '';
+    const grade = flow === 'explain' ? (currentChild().grade ? `&grade=${currentChild().grade}` : '') + (currentChild().board ? `&board=${encodeURIComponent(currentChild().board)}` : '') : '';
     const r = await fetch(`/api/${flow}?lang=${encodeURIComponent(lang.value)}${ws ? '&ws=' + ws : ''}${grade}`, { method: 'POST', headers: { 'content-type': blob.type || 'image/jpeg' }, body: blob });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Upload failed');
@@ -140,11 +147,18 @@ async function run(file, flow = 'explain', { raw = false } = {}) {
       await new Promise((ok) => setTimeout(ok, 900));
       const s = await (await fetch(`/api/job/${j.id}`)).json();
       if (s.stage === 'error') throw new Error(s.error);
-      if (s.stage === 'done') { save(s.result); return flow === 'check' ? openCheck(s.result) : openLesson(s.result); }
+      if (s.stage === 'done') {
+        if (s.result.unreadable) throw Object.assign(new Error("I couldn't read enough on this photo. Take it again in good light, with the whole page flat in the frame."), { retake: true });
+        if (s.result.redirect === 'check' && flow === 'explain') return run(file, 'check', { raw });
+        if (!s.result.noAnswers) save(s.result);
+        return flow === 'check' ? openCheck(s.result) : openLesson(s.result);
+      }
       setStage(s.stage, flow);
     }
   } catch (err) {
-    $('w-err').textContent = err.message;
+    const offline = !navigator.onLine || /failed to fetch|networkerror|load failed/i.test(err.message);
+    $('w-err').innerHTML = `${esc(offline ? 'No internet right now. Your diary still opens; try this again when you are back online.' : err.message)} <button type="button" class="linkbtn2" data-retake>Take another photo</button>`;
+    $('w-err').querySelector('[data-retake]').addEventListener('click', () => $(flow === 'check' ? 'file-check' : 'file').click());
     $('w-err').hidden = false;
   }
 }
@@ -159,6 +173,7 @@ function save(result) {
   const diary = store.get(dk(), []);
   // keep text only (no audio, no photo) so the diary stays small and private
   const slim = { ...result, audio: undefined };
+  if (result.kind === 'answer_sheet' && !Array.isArray(result.items)) return; // never a broken diary entry
   const entry = result.kind === 'answer_sheet'
     ? { at: Date.now(), subject: 'Answers', topic_en: `${result.right} of ${result.of} right`, kind: 'answer_sheet', result: slim }
     : { at: Date.now(), subject: result.subject, topic_en: result.topic_en, kind: result.kind, result: slim };
@@ -191,8 +206,16 @@ function openLesson(r) {
   $('l-ask-en').textContent = r.ask_child?.en || '';
   $('l-page').textContent = r.page || '';
   $('l-meta').textContent = r.timings ? `Photo to voice: ${(r.timings.voice / 1000).toFixed(1)} s${r.cached ? ' (saved earlier)' : ''}` : '';
-  $('l-play').hidden = !r.audio;
+  $('l-play').hidden = !r.audio && !r.pageId;
   if (r.audio) audio.src = `data:${r.audioType || 'audio/mpeg'};base64,` + r.audio;
+  else if (r.pageId) {
+    // reopened from the diary (kept without audio on the phone): the voice comes back from the server's copy
+    audio.removeAttribute('src');
+    fetch(`/api/page/${r.pageId}/audio`).then((x) => (x.ok ? x.json() : null)).then((j) => {
+      if (j?.audio && currentLesson === r) { r.audio = j.audio; r.audioType = j.audioType; audio.src = `data:${j.audioType || 'audio/mpeg'};base64,` + j.audio; }
+      else if (currentLesson === r) $('l-play').hidden = true;
+    }).catch(() => { if (currentLesson === r) $('l-play').hidden = true; });
+  }
   show('lesson');
   loadTranslation(r);
   refreshAmma();
@@ -443,7 +466,7 @@ function renderKids() {
     if (b.dataset.k === cur.id) return renameKid(cur); // tap the current child again to rename
     store.set('child', b.dataset.k); renderHome();
   }));
-  $('kids').querySelector('[data-add]')?.addEventListener('click', () => kidForm());
+  $('kids').querySelector('[data-add]')?.addEventListener('click', () => { startFlow(true); flowState.kids.unshift(flowState.cur); flowState.cur = { name: '', grade: null, board: '', hard: [] }; flowState.step = 2; drawStep(); });
 }
 function kidForm(kid) {
   $('kids').innerHTML = `<form class="kidform" id="kidform"><input id="kidname" maxlength="20" placeholder="Child's name" value="${kid ? esc(kid.name) : ''}" aria-label="Child's name"><button class="kid on" type="submit">${kid ? 'Save' : 'Add'}</button></form>`;
@@ -873,8 +896,9 @@ function drawStep() {
   const f = flowState, t = T();
   STEPS.forEach((id, i) => { $(id).hidden = i !== f.step; });
   $('s-step').textContent = `${f.step + 1} / ${STEPS.length}`;
-  $('s-back').hidden = f.step === 0;
+  $('s-back').hidden = f.step === 0 && !f.edit;
   $('s-next').hidden = f.step === STEPS.length - 1;
+  $('s-done').hidden = !f.edit;
   if (f.step === 0) {
     $('s-langs').innerHTML = Object.entries(LANG_NAMES()).map(([c, n]) => `<button type="button" class="s-opt${c === lang.value ? ' on' : ''}" data-l="${c}">${n}</button>`).join('');
     $('s-langs').querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => {
@@ -933,14 +957,25 @@ $('s-next').addEventListener('click', () => {
   }
   f.step = Math.min(STEPS.length - 1, f.step + 1); drawStep();
 });
-$('s-back').addEventListener('click', () => { flowState.step = Math.max(0, flowState.step - 1); drawStep(); });
+$('s-back').addEventListener('click', () => { if (flowState.step === 0) { renderHome(); show('home'); return; } flowState.step = Math.max(0, flowState.step - 1); drawStep(); });
+$('s-done').addEventListener('click', () => {
+  const f = flowState; f.name = $('s-name').value.trim(); if (!f.called) f.called = f.name;
+  if (f.step === 2 && $('s-kname').value.trim()) takeKid();
+  else if (f.cur?.name && !f.kids.some((k) => k === f.cur)) f.kids.unshift({ ...f.cur });
+  if (f.kids.length) saveFlow();
+  renderHome(); show('home');
+});
 $('s-addkid').addEventListener('click', () => { if (takeKid()) drawStep(); else $('s-kname').focus(); });
 $('s-go').addEventListener('click', () => { renderHome(); show('home'); $('snap').click(); });
 $('s-sample').addEventListener('click', () => { renderHome(); show('home'); $('try-page').click(); });
 $('open-profile').addEventListener('click', () => startFlow(true));
 $('s-wipe').addEventListener('click', () => { $('s-sure').hidden = false; });
 $('s-wipe-no').addEventListener('click', () => { $('s-sure').hidden = true; });
-$('s-wipe-yes').addEventListener('click', () => { try { localStorage.clear(); } catch {} location.reload(); });
+$('s-wipe-yes').addEventListener('click', async () => {
+  try { await fetch(`/api/voice?sid=${sid}`, { method: 'DELETE' }); } catch {} // the cloned voice, if any, goes first
+  try { localStorage.clear(); } catch {}
+  location.reload();
+});
 
 // Installable app (PWA): register the service worker; offer "Add to home screen" when the browser allows it.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

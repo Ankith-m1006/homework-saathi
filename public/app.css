@@ -432,3 +432,4 @@ body{margin:0;background:var(--sf-2)}
 .notehw{background:#fff8e6;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4}
 #a-page{display:block;white-space:normal;background:none;box-shadow:none;padding:0}
 #a-page .kids{display:inline-flex;flex-wrap:wrap;gap:6px}
+.pickline{margin:-4px 0 0;text-align:center;font-size:13px}

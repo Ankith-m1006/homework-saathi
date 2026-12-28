@@ -169,7 +169,7 @@ Node 20 or later. No dependencies.
 ```bash
 echo "SARVAM_API_KEY=your-key" > .env      # or ../.env.local
 npm start                                  # http://localhost:5180
-npm test                                   # 43 tests, no key needed
+npm test                                   # 57 tests, no key needed
 ```
 
 `npm test` runs the real app against `test/fake-sarvam.js`, a local stand-in that answers in the shapes shown in Sarvam's public docs. It needs no key and spends no credits.

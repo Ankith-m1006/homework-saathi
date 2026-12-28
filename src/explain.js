@@ -61,9 +61,9 @@ export const EXPLAIN_SCHEMA = {
   },
 };
 
-export function explainPrompt(pageText, kind, lang, grade = null) {
+export function explainPrompt(pageText, kind, lang, grade = null, board = null) {
   const L = LANGS[lang] || 'Kannada';
-  const forClass = grade ? `\n- The child is in Class ${grade}. Pitch the explanation and the question for the child at that class: simple words for the early classes, a little more for the later ones.` : '';
+  const forClass = (grade ? `\n- The child is in Class ${grade}. Pitch the explanation and the question for the child at that class: simple words for the early classes, a little more for the later ones.` : '') + (board ? `\n- The school follows the ${board} syllabus; use the terms that syllabus uses.` : '');
   return [
     {
       role: 'system',
@@ -85,7 +85,7 @@ Rules:
 }
 
 // stage(name) lets the caller show progress: reading, sorting, explaining, voicing.
-export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', grade = null, stage = () => {} } = {}) {
+export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', grade = null, board = null, stage = () => {} } = {}) {
   const t0 = Date.now();
   const timings = {};
   const mark = (k) => { timings[k] = Date.now() - t0; };
@@ -98,13 +98,18 @@ export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', 
   mark('vision');
   const kind = pickKind(sorted.raw) || 'worksheet';
   const sortedBy = sorted.raw?.result ? { type: sorted.raw.result.type, confidence: sorted.raw.result.confidence, reasoning: sorted.raw.result.reasoning } : null;
+  // A blurry or empty photo: say so, never explain a guess (and never cache it, so a retake is fresh).
+  const readWords = (String(parsed.markdown).match(/[\p{L}\p{N}]{2,}/gu) || []).length;
+  if (readWords < 6) return { unreadable: true, kind, readWords, timings };
+  // The child's own answers, snapped with the main button: the app sends it to "Check answers" instead.
+  if (kind === 'answer_sheet') return { redirect: 'check', kind, timings };
 
   stage('explaining');
   // Grounding check: the school words must come from the page. A live run on an EVS page once came back as
   // "Maths, Fractions" (the model anchored on an example); if no word is on the page, generate again.
   let data, usage;
   for (let attempt = 0; attempt < 2; attempt++) {
-    ({ data, usage } = await sarvam.chat({ messages: explainPrompt(parsed.markdown, kind, lang, grade), schema: EXPLAIN_SCHEMA, maxTokens: 4000, temperature: attempt ? 0 : 0.2 }));
+    ({ data, usage } = await sarvam.chat({ messages: explainPrompt(parsed.markdown, kind, lang, grade, board), schema: EXPLAIN_SCHEMA, maxTokens: 4000, temperature: attempt ? 0 : 0.2 }));
     const ok = grounded(data, parsed.markdown), says = speaksLanguage(data, lang);
     if (ok && says) break;
     console.log(`[explain] ${ok ? '' : `not grounded (${data.subject} / ${data.topic_en}) `}${says ? '' : `spoken not in ${lang} (${String(data.spoken || '').length} chars)`}, retrying`);

@@ -44,15 +44,16 @@ function body(req) {
 const FLOWS = { explain: explainPage, check: checkAnswers, diary: diaryFromPhoto };
 function startJob(flow, img, mime, lang, extra = {}) {
   const id = randomUUID();
-  const hash = createHash('sha256').update(flow).update(img).update(lang).update(extra.worksheet || '').update((extra.worksheets || []).map((w) => w.page.slice(0, 200)).join('|')).update(extra.todayKey || '').update(String(extra.grade || '')).digest('hex').slice(0, 24);
+  const hash = createHash('sha256').update(flow).update(img).update(lang).update(extra.worksheet || '').update((extra.worksheets || []).map((w) => w.page.slice(0, 200)).join('|')).update(extra.todayKey || '').update(String(extra.grade || '')).update(String(extra.board || '')).digest('hex').slice(0, 24);
   const file = join(CACHE, `${flow}-${hash}.json`);
   const job = { stage: 'reading', started: Date.now() };
   jobs.set(id, job);
   setTimeout(() => jobs.delete(id), 30 * 60 * 1000).unref();
   if (existsSync(file)) { Object.assign(job, { stage: 'done', result: { ...JSON.parse(readFileSync(file, 'utf8')), cached: true } }); return id; }
+  if (extra.ip) { const c = allow('photo', extra.ip); if (!c.ok) { Object.assign(job, { stage: 'error', error: capMessage(c) }); return id; } }
   FLOWS[flow](img, { mime, lang, ...extra, stage: (s) => { job.stage = s; } })
     // A check that found no answers may be a one-off bad read: don't cache it, so a retry can do better.
-    .then((result) => { result.pageId = hash; if (!result.noAnswers && !result.notNote) writeFileSync(file, JSON.stringify(result)); Object.assign(job, { stage: 'done', result }); console.log(`[${flow}] done`, result.timings); })
+    .then((result) => { result.pageId = hash; if (!result.noAnswers && !result.notNote && !result.unreadable && !result.redirect) writeFileSync(file, JSON.stringify(result)); Object.assign(job, { stage: 'done', result }); console.log(`[${flow}] done`, result.timings); })
     .catch((e) => { Object.assign(job, { stage: 'error', error: friendly(e) }); console.log(`[${flow}] error`, e.status || '', e.message); });
   return id;
 }
@@ -82,9 +83,10 @@ const server = http.createServer(async (req, res) => {
   try {
     // Spend caps (see src/caps.js). Cache hits for photos are still served (checked inside startJob).
     if (req.method !== 'GET' && url.pathname.startsWith('/api/')) {
-      const kind = ['/api/explain', '/api/check', '/api/translate', '/api/diary'].includes(url.pathname) ? 'photo'
-        : url.pathname === '/api/voice' || url.pathname === '/api/voice/explain' ? 'clone' : 'voice';
-      if (!(req.method === 'DELETE')) {
+      // Photo routes are charged only on a cache miss (inside startJob), so samples and repeats stay free.
+      const photoRoute = ['/api/explain', '/api/check', '/api/diary'].includes(url.pathname);
+      const kind = url.pathname === '/api/voice' || url.pathname === '/api/voice/explain' ? 'clone' : 'voice';
+      if (!(req.method === 'DELETE') && !photoRoute) {
         const r = allow(kind, clientIp(req));
         if (!r.ok) { req.resume(); return send(res, 429, { error: capMessage(r) }); }
       }
@@ -104,7 +106,8 @@ const server = http.createServer(async (req, res) => {
       // The child's class (1-8) from the parent's profile: the explanation is pitched at that class.
       const g = Number(url.searchParams.get('grade'));
       const grade = Number.isInteger(g) && g >= 1 && g <= 10 ? g : null;
-      return send(res, 202, { id: startJob(flow, img, mime, lang, flow === 'check' ? { worksheet, worksheets } : { grade }) });
+      const board = ['State board', 'CBSE', 'ICSE'].includes(url.searchParams.get('board')) ? url.searchParams.get('board') : null;
+      return send(res, 202, { id: startJob(flow, img, mime, lang, flow === 'check' ? { worksheet, worksheets, ip: clientIp(req) } : { grade, board, ip: clientIp(req) }) });
     }
     // Snap the school diary: photo of the teacher's diary entry or a notice -> dated reminders + what it says, aloud.
     if (req.method === 'POST' && url.pathname === '/api/diary') {
@@ -114,7 +117,7 @@ const server = http.createServer(async (req, res) => {
       const day = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('today') || '') ? url.searchParams.get('today') : new Date().toISOString().slice(0, 10);
       const img = await body(req);
       if (img.length < 1000) return send(res, 400, { error: 'That photo is empty.' });
-      return send(res, 202, { id: startJob('diary', img, mime, lang, { today: new Date(day + 'T12:00:00Z'), todayKey: day }) });
+      return send(res, 202, { id: startJob('diary', img, mime, lang, { today: new Date(day + 'T12:00:00Z'), todayKey: day, ip: clientIp(req) }) });
     }
     // Feature 2: translate a page explained earlier (by its id), in the background while the parent listens.
     if (req.method === 'POST' && url.pathname === '/api/translate') {
@@ -260,6 +263,14 @@ const server = http.createServer(async (req, res) => {
       return send(res, 404, { error: 'Not found' });
     }
     // Feature 5: hear a school word and its meaning. Short text only; cached by text + language.
+    // The voice of a page explained earlier (the phone keeps only the text): read from the server's cached copy.
+    const pa = /^\/api\/page\/([a-f0-9]{24})\/audio$/.exec(url.pathname);
+    if (req.method === 'GET' && pa) {
+      const f = join(CACHE, `explain-${pa[1]}.json`);
+      if (!existsSync(f)) return send(res, 404, { error: 'This page is no longer on the server. Take the photo again.' });
+      const r = JSON.parse(readFileSync(f, 'utf8'));
+      return r.audio ? send(res, 200, { audio: r.audio, audioType: r.audioType || 'audio/mpeg' }) : send(res, 404, { error: 'No voice for this page.' });
+    }
     if (req.method === 'POST' && url.pathname === '/api/say') {
       const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
       let text = '';

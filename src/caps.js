@@ -1,7 +1,7 @@
 // Spend caps for a public demo: anyone with the link could otherwise use up the Sarvam credits.
 // Per visitor (by IP) per hour, and a global daily budget per kind of call. Memory only; resets on restart.
 export const LIMITS = {
-  photo: { perHour: Number(process.env.CAP_PHOTO_HOUR || 12), perDay: Number(process.env.CAP_PHOTO_DAY || 150) },
+  photo: { perHour: Number(process.env.CAP_PHOTO_HOUR || 20), perDay: Number(process.env.CAP_PHOTO_DAY || 150) },
   voice: { perHour: Number(process.env.CAP_VOICE_HOUR || 40), perDay: Number(process.env.CAP_VOICE_DAY || 600) },
   clone: { perHour: Number(process.env.CAP_CLONE_HOUR || 6), perDay: Number(process.env.CAP_CLONE_DAY || 60) },
 };
