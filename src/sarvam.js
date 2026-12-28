@@ -4,6 +4,7 @@
 // Dictate (spoken note -> text + JSON) and Token Factory embeddings (embeddinggemma-2).
 import { existsSync, readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
+import { forSpeech } from './speech.js';
 
 export function loadEnv() {
   for (const p of [new URL('../.env', import.meta.url), new URL('../../.env.local', import.meta.url)]) {
@@ -151,7 +152,7 @@ export const VOICES = {
 };
 export async function speak(text, { language = 'kn-IN', speaker, pace = 0.95 } = {}) {
   const r = await call('/text-to-speech', {
-    json: { text: text.slice(0, 2500), language_code: language, model: MODELS.tts, speaker: speaker || VOICES[language], pace, output_audio_codec: 'mp3', enable_preprocessing: true },
+    json: { text: forSpeech(text, language).slice(0, 2500), language_code: language, model: MODELS.tts, speaker: speaker || VOICES[language], pace, output_audio_codec: 'mp3', enable_preprocessing: true },
   });
   const audio = Buffer.from(r.audios[0], 'base64');
   // The docs say WAV by default; we ask for mp3. Report what actually came back.

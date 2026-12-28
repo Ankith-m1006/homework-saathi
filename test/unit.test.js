@@ -260,3 +260,16 @@ test('spoken text must be in the parent language (live: Telugu came back in Engl
   assert.ok(speaksLanguage({ spoken: 'बच्चे को बताओ कि fraction का मतलब एक whole का हिस्सा होता है। ऊपर वाले नंबर को numerator कहते हैं।' }, 'hi-IN'));
   assert.ok(speaksLanguage({ spoken: 'This page is about fractions. A fraction is a part of a whole.' }, 'en-IN'));
 });
+
+test('speech tidy-up before Bulbul (round-trip findings)', async () => {
+  const { forSpeech, knRoundTens } = await import('../src/speech.js');
+  assert.equal(knRoundTens(1250), '1 ಸಾವಿರದ ಇನ್ನೂರ ಐವತ್ತು');
+  assert.equal(knRoundTens(250), 'ಇನ್ನೂರ ಐವತ್ತು');
+  assert.equal(knRoundTens(1251), null);
+  assert.equal(knRoundTens(3475), null);
+  assert.equal(forSpeech('ಬೆಲೆ ₹1,250 ಅಲ್ಲ, ₹125.50 ಮಾತ್ರ.', 'kn-IN'), 'ಬೆಲೆ 1 ಸಾವಿರದ ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ ಅಲ್ಲ, 125 ರೂಪಾಯಿ 50 ಪೈಸೆ ಮಾತ್ರ.');
+  assert.equal(forSpeech('ಫೀಸ್ ₹12,450, ಪುಸ್ತಕ ₹99.', 'kn-IN'), 'ಫೀಸ್ 12 ಸಾವಿರದ ನಾನೂರ ಐವತ್ತು ರೂಪಾಯಿ, ಪುಸ್ತಕ 99 ರೂಪಾಯಿ.');
+  assert.equal(forSpeech('ಮಕ್ಕಳೇ, 5 Jan ರಂದು 10:30 ಕ್ಕೆ, 12/01/2027.', 'kn-IN'), 'ಮಕ್ಕಳೇ, 5 Jan ರಂದು 10:30 ಕ್ಕೆ, 12/01/2027.');
+  assert.equal(forSpeech('फीस ₹125.50 है।', 'hi-IN'), 'फीस 125 रुपये 50 पैसे है।');
+  assert.equal(forSpeech('Read Ch. 3, pp. 45-47, and solve Q. 2(a) to 2(d) by Fri.', 'en-IN'), 'Read Chapter 3, pages 45 to 47, and solve Question 2 a to 2 d by Friday.');
+});
