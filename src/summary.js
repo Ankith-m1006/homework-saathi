@@ -19,6 +19,7 @@ export function cleanFacts(f = {}) {
     words_met: n(f.words_met, 200),
     words_right_in_quiz: n(f.words_right_in_quiz ?? f.words_known, 200),
     teach_backs: (f.teach_backs || []).slice(0, 10).map((x) => ({ topic: str(x.topic), covered: n(x.covered, 10), of: n(x.of, 10) })),
+    hard_subjects: (f.hard_subjects || []).slice(0, 6).map((x) => str(x, 20)),
   };
 }
 
@@ -78,8 +79,8 @@ export async function askThisWeek(f, lang = 'kn-IN') {
       maxTokens: 1200, reasoning: 'none', temperature: 0.4, schema: ASK_SCHEMA,
       messages: [
         { role: 'system', content: `From this week's homework facts, write exactly 2 short open questions a parent can ask their child at home, in simple spoken ${L} (local) and English (en).
-Ask about a weak spot first if there is one, then a topic. "about" = the concept or topic it is about, copied from the facts. The child should have to explain or show, not answer yes/no. Never state an answer. No numbers that are not in the facts.` },
-        { role: 'user', content: JSON.stringify({ weak: f.weak, pages: f.pages, child: f.child }) },
+Ask about a weak spot first if there is one, then a topic (prefer a page from a subject the parent says is hard). "about" = the concept or topic it is about, copied from the facts. The child should have to explain or show, not answer yes/no. Never state an answer. No numbers that are not in the facts.` },
+        { role: 'user', content: JSON.stringify({ weak: f.weak, pages: f.pages, child: f.child, subjects_the_parent_says_are_hard: f.hard_subjects }) },
       ],
     });
     const good = (data.questions || []).filter((q) => groundedAsk(q, f)).slice(0, 2);

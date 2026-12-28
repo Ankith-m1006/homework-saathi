@@ -16,6 +16,46 @@
 <body>
 <main class="app">
 
+  <!-- Onboarding and profile (first launch, or "Your profile" from home) -->
+  <section class="screen start" id="v-start" hidden>
+    <div class="bar"><span class="word" style="font-size:18px">saathi</span><span class="chip" id="s-step"></span></div>
+    <div class="s-pane" id="s-lang">
+      <div class="orn" style="width:170px" aria-hidden="true"></div>
+      <h1 class="s-h" data-i18n="welcome">ಸ್ವಾಗತ</h1>
+      <p class="sub" data-i18n="welcomeSub"></p>
+      <p class="s-q" data-i18n="pickLang"></p>
+      <div class="s-grid" id="s-langs"></div>
+    </div>
+    <div class="s-pane" id="s-you" hidden>
+      <p class="s-q" data-i18n="youAre"></p>
+      <div class="s-chips" id="s-roles"></div>
+      <label class="s-l"><span data-i18n="yourName"></span><input id="s-name" maxlength="30" autocomplete="given-name"></label>
+    </div>
+    <div class="s-pane" id="s-kid" hidden>
+      <label class="s-l"><span data-i18n="childName"></span><input id="s-kname" maxlength="20" autocomplete="off"></label>
+      <p class="s-q" data-i18n="childClass"></p>
+      <div class="s-chips" id="s-grades"></div>
+      <p class="s-q" data-i18n="board"></p>
+      <div class="s-chips" id="s-boards"></div>
+      <p class="s-q" data-i18n="hardSubjects"></p>
+      <div class="s-chips" id="s-hard"></div>
+      <div class="s-kids" id="s-kids"></div>
+      <button class="linkbtn2" type="button" id="s-addkid" data-i18n="addAnother">Add another child</button>
+    </div>
+    <div class="s-pane" id="s-tour" hidden>
+      <h1 class="s-h" data-i18n="ready">All set</h1>
+      <div class="s-data"><b data-i18n="dataTitle">Your data</b><p data-i18n="dataNote"></p></div>
+      <div class="s-card"><span class="gtile f-in"></span><span data-i18n="tour1"></span></div>
+      <div class="s-card"><span class="gtile f-or"></span><span data-i18n="tour2"></span></div>
+      <div class="s-card"><span class="gtile f-gr"></span><span data-i18n="tour3"></span></div>
+      <button class="btn btn-dark" type="button" id="s-go" data-i18n="startNow">Start with a photo</button>
+      <button class="btn btn-out" type="button" id="s-sample" data-i18n="trySample">Try a sample page first</button>
+      <button class="linkbtn2 danger" type="button" id="s-wipe" hidden data-i18n="deleteAll">Delete all my data on this phone</button>
+      <div class="s-sure" id="s-sure" hidden><p data-i18n="deleteSure"></p><button class="btn btn-out" type="button" id="s-wipe-no" data-i18n="back">Back</button> <button class="btn btn-dark" type="button" id="s-wipe-yes">OK</button></div>
+    </div>
+    <div class="s-nav"><button class="btn btn-soft" type="button" id="s-back" data-i18n="back">Back</button><button class="btn btn-dark" type="button" id="s-next" data-i18n="next">Next</button></div>
+  </section>
+
   <!-- Home -->
   <section class="screen home" id="v-home">
     <div class="home-top">
@@ -23,7 +63,7 @@
         <select class="langsel" id="lang" aria-label="Your language">
           <option value="kn-IN">ಕನ್ನಡ</option><option value="hi-IN">हिन्दी</option><option value="ta-IN">தமிழ்</option><option value="te-IN">తెలుగు</option>
           <option value="ml-IN">മലയാളം</option><option value="mr-IN">मराठी</option><option value="bn-IN">বাংলা</option><option value="gu-IN">ગુજરાતી</option>
-          <option value="pa-IN">ਪੰਜਾਬੀ</option><option value="od-IN">ଓଡ଼ିଆ</option>
+          <option value="pa-IN">ਪੰਜਾਬੀ</option><option value="od-IN">ଓଡ଼ିଆ</option><option value="en-IN">English</option>
         </select></div>
       <div class="greet">
         <div class="orn" style="width:170px" aria-hidden="true"></div>
@@ -31,6 +71,7 @@
         <p class="hello" data-i18n="hello">ನಮಸ್ಕಾರ</p>
         <p class="sub"><span id="kid-line">Your child's homework, explained to you</span></p>
         <div class="kids" id="kids"></div>
+        <button class="linkbtn2" type="button" id="open-profile" data-i18n="profile">Your profile</button>
       </div>
     </div>
     <div class="home-body">
@@ -165,6 +206,7 @@
   <section class="screen" id="v-lesson" hidden>
     <div class="bar"><span class="ttl"><button class="back" type="button" data-home aria-label="Back">‹</button>Lesson</span><span class="chip" id="l-kind"></span></div>
     <div class="page"><span class="tag" id="l-subject"></span><span class="kn" id="l-topic"></span><span class="sub" id="l-topic-en"></span></div>
+    <div class="notehw" id="l-other" hidden><b>This doesn't look like a homework page.</b> Saathi explains what it could read, but for the best help take a photo of a textbook page or worksheet. <button type="button" class="linkbtn2" id="l-retake">Take another photo</button></div>
     <button class="player" type="button" id="l-play" aria-label="Play the explanation">
       <span class="play" aria-hidden="true"><svg width="12" height="14" viewBox="0 0 12 14" id="l-icon"><path d="M0 0l12 7-12 7z" fill="#fff"/></svg></span>
       <span class="prog"><span class="wave" aria-hidden="true"></span><span class="track"><i id="l-bar"></i></span></span>

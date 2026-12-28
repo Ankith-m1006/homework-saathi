@@ -46,14 +46,51 @@ const SRC2 = {
   teachScore: ['You explained 3 of 4 points', 'ನೀವು ${n} ರಲ್ಲಿ ${c} ಅಂಶ ವಿವರಿಸಿದ್ದೀರಿ'],
   tooShort: ['Say a little more, as if teaching your child.', 'ಇನ್ನೂ ಸ್ವಲ್ಪ ಹೇಳಿ, ಮಗುವಿಗೆ ಕಲಿಸುವಂತೆ.'],
 };
+// Third batch (28 Dec): onboarding and the profile. Kannada is translated too (null here), not hand-written.
+// The app's name is never sent to Translate: "Saathi" came back as ಸತಿ (wife) and சாதி (caste).
+const SRC3 = {
+  welcome: ['Welcome', null],
+  welcomeSub: ["Your child's homework, explained to you, in your language.", null],
+  pickLang: ['Which language do you speak at home?', null],
+  youAre: ['What does your child call you?', null],
+  yourName: ['Your name (you can leave it empty)', null],
+  childName: ["Your child's name", null],
+  childClass: ['Which class is your child in?', null],
+  board: ['Which school board?', null],
+  addAnother: ['Add another child', null],
+  next: ['Next', null],
+  back: ['Back', null],
+  done: ['Done', null],
+  ready: ['All set', null],
+  tour1: ["Take a photo of your child's homework. It is explained to you in your language and read aloud.", null],
+  tour2: ["Check your child's answers. A hint for each mistake, never the answer.", null],
+  tour3: ['Say what the teacher said. The dates are kept, and you get a reminder on time.', null],
+  startNow: ['Start with a photo', null],
+  trySample: ['Try a sample page first', null],
+  profile: ['Your profile', null],
+  deleteAll: ['Delete all my data on this phone', null],
+  deleteSure: ['This deletes every diary, word and setting on this phone. Delete?', null],
+  other: ['Other', null],
+};
+// Fourth batch (29 Dec): the longer onboarding (optional subjects, where the data goes).
+const SRC4 = {
+  hardSubjects: ['Which subjects does your child find hard? (you can skip this)', null],
+  dataTitle: ['Your data', null],
+  dataNote: ["Your diary, your child's name and class stay on this phone. Photos and voice go to Sarvam AI only to read, explain and speak; photos are not kept, only the text results. No account is needed.", null],
+};
 const NUMS = { streak: { 3: 'n' }, ofRight: { 4: 'r', 7: 'n' }, teachScore: { 3: 'c', 4: 'n' } };
 
 // Not sent to Translate: a greeting is a custom, not a sentence ("Hello" comes back as "हैलो"), and the
 // ask hint is a code-mixed example in Latin letters, the way parents really type.
-const HELLO = { 'kn-IN': 'ನಮಸ್ಕಾರ', 'hi-IN': 'नमस्ते', 'ta-IN': 'வணக்கம்', 'te-IN': 'నమస్కారం', 'ml-IN': 'നമസ്കാരം', 'mr-IN': 'नमस्कार', 'bn-IN': 'নমস্কার', 'gu-IN': 'નમસ્તે', 'pa-IN': 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ', 'od-IN': 'ନମସ୍କାର' };
-const EXAMPLE = { 'kn-IN': 'ee fraction andre enu?', 'hi-IN': 'yeh fraction kya hai?', 'ta-IN': 'indha fraction na enna?', 'te-IN': 'ee fraction ante enti?', 'ml-IN': 'ee fraction enthaanu?', 'mr-IN': 'ha fraction mhanje kay?', 'bn-IN': 'ei fraction mane ki?', 'gu-IN': 'aa fraction etle shu?', 'pa-IN': 'eh fraction ki hai?', 'od-IN': 'ei fraction mane kana?' };
+const HELLO = { 'en-IN': 'Hello', 'kn-IN': 'ನಮಸ್ಕಾರ', 'hi-IN': 'नमस्ते', 'ta-IN': 'வணக்கம்', 'te-IN': 'నమస్కారం', 'ml-IN': 'നമസ്കാരം', 'mr-IN': 'नमस्कार', 'bn-IN': 'নমস্কার', 'gu-IN': 'નમસ્તે', 'pa-IN': 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ', 'od-IN': 'ନମସ୍କାର' };
+const EXAMPLE = { 'en-IN': 'what is a fraction?', 'kn-IN': 'ee fraction andre enu?', 'hi-IN': 'yeh fraction kya hai?', 'ta-IN': 'indha fraction na enna?', 'te-IN': 'ee fraction ante enti?', 'ml-IN': 'ee fraction enthaanu?', 'mr-IN': 'ha fraction mhanje kay?', 'bn-IN': 'ei fraction mane ki?', 'gu-IN': 'aa fraction etle shu?', 'pa-IN': 'eh fraction ki hai?', 'od-IN': 'ei fraction mane kana?' };
 
-const BATCHES = [SRC, SRC2];
+// Kept by hand, never sent to Translate: two labels added before this batch existed (restored 29 Dec after a
+// re-run dropped them), and what a child calls a parent or grandparent (mother, father, grandmother, grandfather).
+const FIXED = {"note": {"kn-IN": "ಶಾಲೆಯ ಸೂಚನೆ", "hi-IN": "स्कूल की सूचना", "ta-IN": "பள்ளி குறிப்பு", "te-IN": "స్కూల్ సూచన", "ml-IN": "സ്കൂൾ അറിയിപ്പ്", "mr-IN": "शाळेची सूचना", "bn-IN": "স্কুলের নোট", "gu-IN": "શાળાની સૂચના", "pa-IN": "ਸਕੂਲ ਦੀ ਸੂਚਨਾ", "od-IN": "ସ୍କୁଲ ସୂଚନା", "en-IN": "School note"}, "toTeacher": {"kn-IN": "ಶಿಕ್ಷಕರಿಗೆ ಬರೆಯಿರಿ", "hi-IN": "शिक्षक को लिखें", "ta-IN": "ஆசிரியருக்கு எழுதுங்கள்", "te-IN": "ఉపాధ్యాయులకు వ్రాయండి", "ml-IN": "അധ്യാപകർക്ക് എഴുതുക", "mr-IN": "शिक्षकांना लिहा", "bn-IN": "শিক্ষককে লিখুন", "gu-IN": "શિક્ષકને લખો", "pa-IN": "ਅਧਿਆਪਕ ਨੂੰ ਲਿਖੋ", "od-IN": "ଶିକ୍ଷକଙ୍କୁ ଲେଖନ୍ତୁ", "en-IN": "Write to the teacher"}};
+const KIN = {"kn-IN": ["ಅಮ್ಮ", "ಅಪ್ಪ", "ಅಜ್ಜಿ", "ಅಜ್ಜ"], "hi-IN": ["माँ", "पापा", "दादी", "दादा"], "ta-IN": ["அம்மா", "அப்பா", "பாட்டி", "தாத்தா"], "te-IN": ["అమ్మ", "నాన్న", "అమ్మమ్మ", "తాతయ్య"], "ml-IN": ["അമ്മ", "അച്ഛൻ", "അമ്മൂമ്മ", "അപ്പൂപ്പൻ"], "mr-IN": ["आई", "बाबा", "आजी", "आजोबा"], "bn-IN": ["মা", "বাবা", "ঠাকুমা", "দাদু"], "gu-IN": ["મમ્મી", "પપ્પા", "દાદી", "દાદા"], "pa-IN": ["ਮੰਮੀ", "ਪਾਪਾ", "ਦਾਦੀ", "ਦਾਦਾ"], "od-IN": ["ମା", "ବାପା", "ଜେଜେମା", "ଜେଜେବାପା"], "en-IN": ["Mom", "Dad", "Grandma", "Grandpa"]};
+
+const BATCHES = [SRC, SRC2, SRC3, SRC4];
 const keys = BATCHES.flatMap((b) => Object.keys(b));
 const ALL = Object.assign({}, ...BATCHES);
 const inputOf = (b) => Object.keys(b).map((k, i) => `${i + 1}. ${b[k][0]}`).join('\n');
@@ -66,7 +103,7 @@ const ascii = (s) => s.replace(/[\u0966-\u096F\u09E6-\u09EF\u0A66-\u0A6F\u0AE6-\
 // Lines come back numbered, after an optional preamble ("Translation:"); sometimes without numbers at all,
 // then they are taken in order only if the count matches exactly. A closing full stop or danda is dropped
 // from labels; the two real sentences keep theirs. Odia replies write the danda as ' |'.
-const KEEP_STOP = new Set(['unsure', 'right', 'teachIntro', 'tooShort']);
+const KEEP_STOP = new Set(['unsure', 'right', 'teachIntro', 'tooShort', 'welcomeSub', 'tour1', 'tour2', 'tour3', 'deleteSure', 'pickLang', 'youAre', 'childClass', 'board', 'hardSubjects', 'dataNote']);
 function parse(text, n, bkeys) {
   const all = ascii(text).replace(/ \|/g, '।').split('\n').map((l) => l.trim()).filter(Boolean);
   let out = [];
@@ -79,10 +116,11 @@ function parse(text, n, bkeys) {
 }
 
 let sent = 0;
-const table = { 'kn-IN': Object.fromEntries(keys.map((k) => [k, ALL[k][1]])) };
-for (const lang of LANGS) {
-  table[lang] = {};
+const table = { 'kn-IN': Object.fromEntries(keys.filter((k) => ALL[k][1] !== null).map((k) => [k, ALL[k][1]])) };
+for (const lang of ['kn-IN', ...LANGS]) {
+  table[lang] ||= {};
   for (const [bi, b] of BATCHES.entries()) {
+    if (lang === 'kn-IN' && Object.values(b)[0][1] !== null) continue; // hand-reviewed Kannada
     const rk = bi ? `${lang}#${bi + 1}` : lang; // first batch keeps its old cache key
     const bin = inputOf(b), bkeys = Object.keys(b);
     if (!raw[rk]) { raw[rk] = await translate(bin, lang, 'en-IN'); sent += bin.length; writeFileSync(RAW, JSON.stringify(raw, null, 2) + '\n'); }
@@ -100,11 +138,18 @@ for (const lang of LANGS) {
   }
 }
 
+// English is a language too: its table is the English source itself (numbers become the same arguments).
+table['en-IN'] = Object.fromEntries(keys.map((k) => {
+  let v = ALL[k][0];
+  for (const [num, arg] of Object.entries(NUMS[k] || {})) v = v.replace(num, '${' + arg + '}');
+  return [k, KEEP_STOP.has(k) ? v : v.replace(/\.$/, '')];
+}));
+
 const q = (s) => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 const ARGS = { streak: 'n', ofRight: 'r, n', teachScore: 'c, n' };
 const val = (k, v) => (NUMS[k] ? `(${ARGS[k]}) => \`${v.replace(/`/g, '\\`')}\`` : q(v));
 const body = Object.entries(table).map(([lang, t]) => {
-  const rows = [`hello: ${q(HELLO[lang])}`, ...keys.map((k) => `${k}: ${val(k, t[k])}`), `askExample: ${q(`${t.eg}: “${EXAMPLE[lang]}”`)}`];
+  const rows = [`hello: ${q(HELLO[lang])}`, ...keys.map((k) => `${k}: ${val(k, t[k])}`), ...Object.keys(FIXED).map((k) => `${k}: ${q(FIXED[k][lang])}`), `kin: [${KIN[lang].map(q).join(', ')}]`, `askExample: ${q(`${t.eg}: “${EXAMPLE[lang]}”`)}`];
   return `  '${lang}': {\n${rows.map((r) => '    ' + r + ',').join('\n')}\n  },`;
 }).join('\n');
 

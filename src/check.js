@@ -192,7 +192,32 @@ export function finalStatus(it) {
   return it.verdict; // right | wrong
 }
 
-export async function checkAnswers(image, { mime = 'image/jpeg', lang = 'kn-IN', worksheet = '', stage = () => {} } = {}) {
+// Which explained page is this answer sheet for? The app sends its recent pages; the one that shares the most
+// distinctive words or numbers with the answer sheet wins, and none at all is used if nothing matches (a parent
+// checking a science sheet must never be checked against the fractions worksheet explained earlier).
+const STOPW = new Set(['the', 'and', 'what', 'which', 'with', 'this', 'that', 'from', 'your', 'name', 'class', 'date', 'answer', 'answers', 'write', 'page', 'question', 'questions']);
+function tokens(t) {
+  const s = String(t).toLowerCase();
+  const words = (s.match(/[a-z]{4,}/g) || []).filter((w) => !STOPW.has(w));
+  const nums = s.match(/\d+\/\d+|\d+\.\d+/g) || []; // fractions and labels like 4.2
+  return new Set([...words, ...nums]);
+}
+export function matchWorksheet(answersText, pages) {
+  const a = tokens(answersText);
+  let best = null;
+  for (const p of pages) {
+    const w = tokens(p.page);
+    const shared = [...a].filter((x) => w.has(x)).length;
+    if (!best || shared > best.shared) best = { ...p, shared };
+  }
+  if (best && best.shared >= 2) return best;
+  // An answer sheet with almost no words (only "1) 3, 2) 1/4") can't be told apart: the page explained most
+  // recently is the likely one, as before. One with its own words that match no page gets no worksheet.
+  const ownWords = [...a].filter((x) => /[a-z]/.test(x)).length;
+  return ownWords < 4 && pages.length ? { ...pages[0], shared: 0, guessed: true } : null;
+}
+
+export async function checkAnswers(image, { mime = 'image/jpeg', lang = 'kn-IN', worksheet = '', worksheets = [], stage = () => {} } = {}) {
   const t0 = Date.now();
   const timings = {};
   const mark = (k) => { timings[k] = Date.now() - t0; };
@@ -201,6 +226,7 @@ export async function checkAnswers(image, { mime = 'image/jpeg', lang = 'kn-IN',
   stage('reading');
   const parsed = await sarvam.visionParse(image, { mime, filename: mime.includes('png') ? 'answers.png' : 'answers.jpg', contentType: 'handwritten' });
   mark('vision');
+  if (worksheets.length) worksheet = matchWorksheet(parsed.markdown, worksheets)?.page || '';
 
   stage('matching');
   // 105B now and then returns empty or invented rows; check the rows against the page and retry once.

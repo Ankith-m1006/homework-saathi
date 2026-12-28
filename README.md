@@ -24,9 +24,11 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 |---|---|
 | Snap and understand | Photo of a page. A 3-line summary in their language, read aloud, plus one question to ask the child using things at home. |
 | Page in my language | The whole page in their language, with numbers, blanks and question numbers kept. English terms are kept in brackets, e.g. ಅಂಶ (numerator). |
-| Check answers | Photo of the child's handwriting. Each answer is marked right, wrong or unsure. A hint for each wrong one never gives the answer away. Below a confidence line the app says "please check this one yourself". |
-| Ask by voice | Hold the mic and ask, e.g. "ee fraction andre enu?". A spoken answer comes back, about that page only. Typing in English letters works too. |
+| Check answers | Photo of the child's handwriting. Each answer is marked right, wrong or unsure. A hint for each wrong one never gives the answer away. Below a confidence line the app says "please check this one yourself". It is checked against the explained page it belongs to (matched by its words), never a different one. |
+| Ask by voice | Hold the mic and ask, e.g. "ee fraction andre enu?". A spoken answer comes back, about that page. From home, ask about any schoolwork or pick a recent page: no page is guessed. Typing in English letters works too. |
 | School words | Each English term in the parent's script with its meaning. Tap to hear it. |
+| First open | A short welcome in their language: pick the language (10 Indian languages or English), what the child calls you (Amma, Appa, Ajji...), each child's name, class and board, the subjects they find hard, and where the data goes. Edit it any time from "Your profile", or delete everything on the phone. |
+| Pitched at the class | Each explanation is pitched at the child's class from the profile. |
 | No settings | The app picks the language from the parent's first words. |
 | Interface in your language | The app's own labels follow the language too (10 languages), translated once with Sarvam Translate by `eval/make-i18n.mjs`. |
 | Diary and week | Pages and checks saved by subject, with a day streak. |

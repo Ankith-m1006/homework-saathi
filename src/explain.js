@@ -61,8 +61,9 @@ export const EXPLAIN_SCHEMA = {
   },
 };
 
-export function explainPrompt(pageText, kind, lang) {
+export function explainPrompt(pageText, kind, lang, grade = null) {
   const L = LANGS[lang] || 'Kannada';
+  const forClass = grade ? `\n- The child is in Class ${grade}. Pitch the explanation and the question for the child at that class: simple words for the early classes, a little more for the later ones.` : '';
   return [
     {
       role: 'system',
@@ -77,14 +78,14 @@ Rules:
 - spoken: 3 to 5 ${L} sentences (under 600 characters) to be read aloud. No lists, no symbols that sound odd when read.
 - ask_child: ONE open guiding question the parent can ask the child about THIS page's topic, using a real thing at home that fits it (for shapes a box or a die, for money coins, for water a cup, for plants a pot). It must need the child to think or count, not a yes/no answer, and must not give away a homework answer. Give it in ${L} and in English.
 - terms: up to 6 DIFFERENT English school words from the page a parent might not know (no repeats). script: how the English word sounds, written in ${L} script (a sound-alike spelling, not a translation). meaning_local: a short ${L} meaning.
-- topic_local: the topic name in ${L}. topic_en: the topic in English.`,
+- topic_local: the topic name in ${L}. topic_en: the topic in English.${forClass}`,
     },
     { role: 'user', content: `This photo was sorted as: ${kind}.\n\nPage text (read by OCR):\n"""\n${pageText.slice(0, 12000)}\n"""` },
   ];
 }
 
 // stage(name) lets the caller show progress: reading, sorting, explaining, voicing.
-export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', stage = () => {} } = {}) {
+export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', grade = null, stage = () => {} } = {}) {
   const t0 = Date.now();
   const timings = {};
   const mark = (k) => { timings[k] = Date.now() - t0; };
@@ -103,7 +104,7 @@ export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', 
   // "Maths, Fractions" (the model anchored on an example); if no word is on the page, generate again.
   let data, usage;
   for (let attempt = 0; attempt < 2; attempt++) {
-    ({ data, usage } = await sarvam.chat({ messages: explainPrompt(parsed.markdown, kind, lang), schema: EXPLAIN_SCHEMA, maxTokens: 4000, temperature: attempt ? 0 : 0.2 }));
+    ({ data, usage } = await sarvam.chat({ messages: explainPrompt(parsed.markdown, kind, lang, grade), schema: EXPLAIN_SCHEMA, maxTokens: 4000, temperature: attempt ? 0 : 0.2 }));
     const ok = grounded(data, parsed.markdown), says = speaksLanguage(data, lang);
     if (ok && says) break;
     console.log(`[explain] ${ok ? '' : `not grounded (${data.subject} / ${data.topic_en}) `}${says ? '' : `spoken not in ${lang} (${String(data.spoken || '').length} chars)`}, retrying`);

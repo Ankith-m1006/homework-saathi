@@ -8,6 +8,11 @@ const STT_LANGS = new Set(['kn-IN', 'hi-IN', 'ta-IN', 'te-IN', 'ml-IN', 'mr-IN',
 
 export function askSystem(lesson, lang) {
   const L = LANGS[lang] || 'Kannada';
+  // No page: the parent asked from home about any schoolwork (no page is guessed for them).
+  if (lesson.general) return `You are Homework Saathi, talking with a parent who is more at home in ${L} than English.${lesson.grade ? ` Their child is in Class ${lesson.grade}.` : ''}
+Answer the parent's schoolwork question in short spoken ${L} (2 to 4 sentences, no lists, no symbols). Keep English school words in English where parents usually hear them that way.
+Help the PARENT guide the child: explain the idea simply and suggest how to show it with things at home. Never just give the answer to a homework question; explain how to work it out.
+If you would need to see the page to answer well, say so and suggest taking a photo of it. If the question is not about schoolwork, say kindly that you can only help with homework.`;
   return `You are Homework Saathi, talking with a parent whose child has this homework page. The parent is more at home in ${L} than English.
 Answer the parent's question about THIS page only, in short spoken ${L} (2 to 4 sentences, no lists, no symbols). Keep English school words in English where parents usually hear them that way.
 Help the PARENT guide the child: explain the idea, suggest how to show it with things at home. Do not just give the answers to the homework questions; if asked for an answer, explain how to work it out instead.
@@ -75,7 +80,7 @@ export async function askQuestion({ audio, mime, text, lesson, lang = 'kn-IN', h
   let { text: reply } = await sarvam.chat({ model: sarvam.MODELS.talk, messages: msgs, maxTokens: 600, temperature: 0.3 });
   // Sarvam Prism checks the reply does not hand over a homework answer; if it does, 105B rewrites it once.
   let guarded = false;
-  if (await revealsAnswer(lesson, heard, reply)) {
+  if (!lesson.general && await revealsAnswer(lesson, heard, reply)) {
     guarded = true;
     const again = await sarvam.chat({ model: sarvam.MODELS.talk, temperature: 0.3, maxTokens: 600, messages: [...msgs, { role: 'assistant', content: reply },
       { role: 'user', content: 'That gave the child\'s homework answer away. Say it again WITHOUT the final answer: explain the idea and how the child can work it out with things at home, then stop.' }] });

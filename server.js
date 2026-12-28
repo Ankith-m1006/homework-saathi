@@ -44,7 +44,7 @@ function body(req) {
 const FLOWS = { explain: explainPage, check: checkAnswers, diary: diaryFromPhoto };
 function startJob(flow, img, mime, lang, extra = {}) {
   const id = randomUUID();
-  const hash = createHash('sha256').update(flow).update(img).update(lang).update(extra.worksheet || '').update(extra.todayKey || '').digest('hex').slice(0, 24);
+  const hash = createHash('sha256').update(flow).update(img).update(lang).update(extra.worksheet || '').update((extra.worksheets || []).map((w) => w.page.slice(0, 200)).join('|')).update(extra.todayKey || '').update(String(extra.grade || '')).digest('hex').slice(0, 24);
   const file = join(CACHE, `${flow}-${hash}.json`);
   const job = { stage: 'reading', started: Date.now() };
   jobs.set(id, job);
@@ -97,9 +97,14 @@ const server = http.createServer(async (req, res) => {
       if (img.length < 1000) return send(res, 400, { error: 'That photo is empty.' });
       const flow = url.pathname.slice(5);
       // The worksheet the child answered: a page explained earlier, looked up by its id (never sent back in full by the browser).
-      const ws = /^[a-f0-9]{24}$/.test(url.searchParams.get('ws') || '') ? join(CACHE, `explain-${url.searchParams.get('ws')}.json`) : null;
-      const worksheet = flow === 'check' && ws && existsSync(ws) ? JSON.parse(readFileSync(ws, 'utf8')).page || '' : '';
-      return send(res, 202, { id: startJob(flow, img, mime, lang, flow === 'check' ? { worksheet } : {}) });
+      // The browser sends its recent explained pages (ids only); check.js picks the one this answer sheet is for.
+      const ids = String(url.searchParams.get('ws') || '').split(',').filter((x) => /^[a-f0-9]{24}$/.test(x)).slice(0, 5);
+      const worksheets = flow === 'check' ? ids.map((id) => join(CACHE, `explain-${id}.json`)).filter(existsSync).map((f) => ({ page: JSON.parse(readFileSync(f, 'utf8')).page || '' })) : [];
+      const worksheet = '';
+      // The child's class (1-8) from the parent's profile: the explanation is pitched at that class.
+      const g = Number(url.searchParams.get('grade'));
+      const grade = Number.isInteger(g) && g >= 1 && g <= 10 ? g : null;
+      return send(res, 202, { id: startJob(flow, img, mime, lang, flow === 'check' ? { worksheet, worksheets } : { grade }) });
     }
     // Snap the school diary: photo of the teacher's diary entry or a notice -> dated reminders + what it says, aloud.
     if (req.method === 'POST' && url.pathname === '/api/diary') {
@@ -147,15 +152,17 @@ const server = http.createServer(async (req, res) => {
       const ws = url.searchParams.get('ws') || '';
       const lang = LANGS[url.searchParams.get('lang')] ? url.searchParams.get('lang') : 'kn-IN';
       const sid = /^[\w-]{8,64}$/.test(url.searchParams.get('sid') || '') ? url.searchParams.get('sid') : null;
+      const general = ws === 'general';
       const src = /^[a-f0-9]{24}$/.test(ws) ? join(CACHE, `explain-${ws}.json`) : null;
-      if (!src || !existsSync(src)) return send(res, 404, { error: 'Take a photo of the page first.' });
+      if (!general && (!src || !existsSync(src))) return send(res, 404, { error: 'Take a photo of the page first.' });
       const ct = String(req.headers['content-type'] || '');
       const raw = await body(req);
       let audio = null, text = null;
       if (/^audio\//.test(ct) && process.env.DEBUG_AUDIO) writeFileSync(join(CACHE, 'last-ask.' + (ct.includes('mp4') ? 'm4a' : ct.includes('ogg') ? 'ogg' : 'webm')), raw);
       if (/^audio\//.test(ct)) { if (raw.length < 800) return send(res, 400, { error: 'That was too short. Hold the button while you speak.' }); audio = raw; }
       else { try { text = String(JSON.parse(raw.toString('utf8')).text || '').slice(0, 500).trim(); } catch {} if (!text) return send(res, 400, { error: 'Type or say a question.' }); }
-      const lesson = JSON.parse(readFileSync(src, 'utf8'));
+      const g = Number(url.searchParams.get('grade'));
+      const lesson = general ? { general: true, page: '', topic_en: '', terms: [], grade: Number.isInteger(g) && g >= 1 && g <= 10 ? g : null } : JSON.parse(readFileSync(src, 'utf8'));
       const key = sid ? `${sid}|${ws}` : null;
       const history = (key && chats.get(key)) || [];
       const id = randomUUID();

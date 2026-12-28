@@ -178,8 +178,8 @@ test('a hint that names the answer is caught', () => {
 });
 
 import { I18N, strings, htmlLang } from '../public/i18n.js';
-test('interface strings: all 10 languages, every key, nothing empty', () => {
-  const langs = ['kn-IN', 'hi-IN', 'ta-IN', 'te-IN', 'ml-IN', 'mr-IN', 'bn-IN', 'gu-IN', 'pa-IN', 'od-IN'];
+test('interface strings: all 11 languages (10 Indian + English), every key, nothing empty', () => {
+  const langs = ['kn-IN', 'hi-IN', 'ta-IN', 'te-IN', 'ml-IN', 'mr-IN', 'bn-IN', 'gu-IN', 'pa-IN', 'od-IN', 'en-IN'];
   assert.deepEqual(Object.keys(I18N).sort(), [...langs].sort());
   const keys = Object.keys(I18N['kn-IN']).sort();
   for (const l of langs) {
@@ -192,6 +192,8 @@ test('interface strings: all 10 languages, every key, nothing empty', () => {
         assert.match(out, /13/, `${l}.${k}`);
         if (v.length === 2) assert.match(out, /29/, `${l}.${k}`);
         assert.doesNotMatch(out, /\$\{|undefined/, `${l}.${k}`);
+      } else if (Array.isArray(v)) {
+        assert.ok(v.length && v.every((x) => typeof x === 'string' && x.trim()), `${l}.${k}`);
       } else {
         assert.equal(typeof v, 'string', `${l}.${k}`);
         assert.ok(v.trim().length > 0, `${l}.${k} is empty`);
@@ -286,4 +288,14 @@ test('two things to ask this week: grounded in the week, no invented numbers', a
   assert.match(t[0].en, /comparing fractions/);
   assert.match(t[1].en, /Plants and water/);
   assert.deepEqual(askTemplate(cleanFacts({})), []);
+});
+
+test('answer sheet is checked against its own page, never a different one', async () => {
+  const { matchWorksheet } = await import('../src/check.js');
+  const fractions = { page: '# Chapter 4: Fractions\nWorksheet 4.2\n1. 1/2 + 1/2 = ?\n2. Shade 1/4\n3. 1/4 of 8\n4. Which is bigger, 1/3 or 1/5? Name the numerator and denominator.' };
+  const plants = { page: '# Plants Around Us\n1. Name two parts of a plant.\n2. Why do plants need sunlight?' };
+  assert.equal(matchWorksheet('Worksheet 4.2  1) 1  3) 2  5) 1/3 numerator 1 denominator 3', [plants, fractions]).page, fractions.page);
+  assert.equal(matchWorksheet('1. roots and leaves  2. sunlight makes food for plants', [fractions, plants]).page, plants.page);
+  assert.equal(matchWorksheet('1. the moon goes round the earth  2. stars twinkle at night', [fractions]), null);
+  assert.equal(matchWorksheet('1) 1\n2) 8\n3) 2', [fractions, plants]).page, fractions.page); // numbers only: most recent page
 });

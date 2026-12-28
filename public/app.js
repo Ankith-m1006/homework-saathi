@@ -37,7 +37,7 @@ function dress(root = document) {
 }
 
 // ---------- views ----------
-const views = ['home', 'work', 'lesson', 'check', 'ask', 'practice', 'words', 'teach'];
+const views = ['home', 'work', 'lesson', 'check', 'ask', 'practice', 'words', 'teach', 'start'];
 function show(v) { views.forEach((x) => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v !== 'lesson') stopAudio(); }
 document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { renderHome(); show('home'); }));
 
@@ -76,6 +76,8 @@ function renderHome() {
   const dots = [4, 3, 2, 1, 0].map((k) => { const x = new Date(); x.setDate(x.getDate() - k); return { on: days.has(x.toDateString()), today: k === 0 }; });
   const n = dots.filter((x) => x.on).length;
   $('try-answers').textContent = 'a sample answer sheet';
+  const called = store.get('profile', {}).called;
+  document.querySelector('#v-home .hello').textContent = T().hello + (called ? `, ${called}` : '');
   renderKids();
   renderWeek();
   renderTeachCard();
@@ -128,8 +130,10 @@ async function run(file, flow = 'explain', { raw = false } = {}) {
   setStage('reading', flow);
   try {
     const blob = raw ? file : await shrink(file).catch(() => file);
-    const ws = flow === 'check' ? (store.get(dk(), []).find((d) => d.kind !== 'answer_sheet' && d.result?.pageId)?.result.pageId || '') : '';
-    const r = await fetch(`/api/${flow}?lang=${encodeURIComponent(lang.value)}${ws ? '&ws=' + ws : ''}`, { method: 'POST', headers: { 'content-type': blob.type || 'image/jpeg' }, body: blob });
+    // recent explained pages of this child; the server picks the one this answer sheet belongs to (or none)
+    const ws = flow === 'check' ? store.get(dk(), []).filter((d) => d.kind !== 'answer_sheet' && d.result?.pageId).slice(0, 5).map((d) => d.result.pageId).join(',') : '';
+    const grade = flow === 'explain' && currentChild().grade ? `&grade=${currentChild().grade}` : '';
+    const r = await fetch(`/api/${flow}?lang=${encodeURIComponent(lang.value)}${ws ? '&ws=' + ws : ''}${grade}`, { method: 'POST', headers: { 'content-type': blob.type || 'image/jpeg' }, body: blob });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Upload failed');
     for (;;) {
@@ -176,6 +180,7 @@ let currentLesson = null;
 function openLesson(r) {
   currentLesson = r;
   $('l-kind').textContent = kindLabel(r.kind);
+  $('l-other').hidden = !(r.kind && !/textbook|worksheet|notebook|homework|page|exercise|answer/i.test(r.kind));
   $('l-subject').textContent = r.subject;
   $('l-topic').textContent = r.topic_local;
   $('l-topic-en').textContent = r.topic_en;
@@ -289,14 +294,25 @@ function openCheck(r) {
 const sid = (() => { let v = store.get('sid', null); if (!v) { v = (crypto.randomUUID?.() || String(Math.random()).slice(2)) ; store.set('sid', v); } return v; })();
 let askLesson = null;
 const latestLesson = () => store.get(dk(), []).find((d) => d.kind !== 'answer_sheet' && d.result?.pageId)?.result || null;
+// From a lesson, questions are about that page. From home, no page is guessed: the parent asks about any
+// schoolwork, or taps one of their recent pages.
+const GENERAL = { general: true, pageId: 'general', subject: '', topic_en: '', terms: [] };
+function drawAskTarget() {
+  const recent = store.get(dk(), []).filter((d) => d.kind !== 'answer_sheet' && d.result?.pageId).slice(0, 4).map((d) => d.result);
+  const chips = [GENERAL, ...recent].map((l) => `<button type="button" class="kid${l.pageId === askLesson.pageId ? ' on' : ''}" data-p="${esc(l.pageId)}">${esc(l.general ? 'Any schoolwork' : l.topic_en)}</button>`).join('');
+  $('a-page').innerHTML = `<span class="sub">Ask about:</span> <span class="kids">${chips}</span>`;
+  $('a-page').querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => {
+    askLesson = b.dataset.p === 'general' ? GENERAL : recent.find((l) => l.pageId === b.dataset.p) || GENERAL; drawAskTarget();
+  }));
+  $('a-keys').textContent = askLesson.general ? 'Ask anything about schoolwork. For a page, take a photo or pick it above.' : 'keyterms: ' + (askLesson.terms || []).slice(0, 3).map((t) => t.en).join(', ');
+}
 function openAsk(lesson) {
-  askLesson = lesson || latestLesson();
-  if (!askLesson) { $('t-ask').querySelector('.sub').textContent = 'Take a photo of a page first'; return; }
-  $('a-page').textContent = `${askLesson.subject} · ${askLesson.topic_en}`;
-  $('a-keys').textContent = 'keyterms: ' + (askLesson.terms || []).slice(0, 3).map((t) => t.en).join(', ');
+  askLesson = lesson || GENERAL;
+  drawAskTarget();
   show('ask');
 }
 $('t-ask').addEventListener('click', () => openAsk());
+$('l-retake').addEventListener('click', () => $('file').click());
 $('l-ask-btn').addEventListener('click', () => openAsk(currentLesson));
 
 function addBubble(cls, html) { $('a-hint').hidden = true; const d = document.createElement('div'); d.className = 'bubble ' + cls; d.innerHTML = html; $('a-chat').appendChild(d); d.scrollIntoView({ block: 'end', behavior: 'smooth' }); return d; }
@@ -307,7 +323,8 @@ async function ask(payload) {
   $('a-st').textContent = 'Working…';
   try {
     const opts = payload.audio ? { headers: { 'content-type': payload.audio.type.split(';')[0] || 'audio/webm' }, body: payload.audio } : { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: payload.text }) };
-    const r = await fetch(`/api/ask?lang=${encodeURIComponent(lang.value)}&ws=${askLesson.pageId}&sid=${sid}`, { method: 'POST', ...opts });
+    const gr = currentChild().grade ? `&grade=${currentChild().grade}` : '';
+    const r = await fetch(`/api/ask?lang=${encodeURIComponent(lang.value)}&ws=${askLesson.pageId}&sid=${sid}${gr}`, { method: 'POST', ...opts });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     for (;;) {
@@ -538,6 +555,8 @@ function weekFacts() {
   const score = store.get('wordScore', {});
   const words = wordBank();
   return {
+    child: currentChild().name === 'Child 1' ? '' : currentChild().name,
+    hard_subjects: currentChild().hard || [],
     days_done: days,
     pages: wk.filter((d) => d.kind !== 'answer_sheet').map((d) => ({ subject: d.subject, topic: d.topic_en })),
     checks: wk.filter((d) => d.kind === 'answer_sheet' && !d.result.noAnswers).map((d) => ({ right: d.result.right, of: d.result.of })),
@@ -828,6 +847,101 @@ holdToTalk($('t-mic'), $('t-st'), 'Hold to say another message', async (blob) =>
   } catch { $('t-st').textContent = 'No connection. Try again.'; }
 }, { live: true });
 
+// ---------- onboarding and profile: who the parent is, each child's name, class and board ----------
+// Everything stays on this phone (localStorage). The class goes with each photo, so the explanation is pitched
+// at that class; the child's name goes into the weekly summary; the greeting uses what the child calls you.
+// The language names come from the language menu in index.html, so they live in one place.
+const LANG_NAMES = () => Object.fromEntries([...lang.options].map((o) => [o.value, o.textContent]));
+// What a child calls a parent or grandparent comes from i18n.js (T().kin): mother, father, grandmother, grandfather.
+const BOARDS = ['State board', 'CBSE', 'ICSE', 'Other'];
+const SUBJECTS = ['Maths', 'English', 'EVS', 'Science', 'Social Studies', 'Second language'];
+const STEPS = ['s-lang', 's-you', 's-kid', 's-tour'];
+let flowState = null;
+
+function startFlow(edit) {
+  const p = store.get('profile', {});
+  const kids = children().filter((c) => !(c.name === 'Child 1' && !edit)).map((c) => ({ ...c }));
+  flowState = { edit, step: 0, called: p.called || '', name: p.name || '', kids, cur: { name: '', grade: null, board: '', hard: [] } };
+  if (edit && kids.length) flowState.cur = kids.shift();
+  $('s-wipe').hidden = !edit; $('s-sure').hidden = true;
+  $('s-name').value = flowState.name;
+  drawStep();
+  show('start');
+}
+
+function drawStep() {
+  const f = flowState, t = T();
+  STEPS.forEach((id, i) => { $(id).hidden = i !== f.step; });
+  $('s-step').textContent = `${f.step + 1} / ${STEPS.length}`;
+  $('s-back').hidden = f.step === 0;
+  $('s-next').hidden = f.step === STEPS.length - 1;
+  if (f.step === 0) {
+    $('s-langs').innerHTML = Object.entries(LANG_NAMES()).map(([c, n]) => `<button type="button" class="s-opt${c === lang.value ? ' on' : ''}" data-l="${c}">${n}</button>`).join('');
+    $('s-langs').querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => {
+      setLang(b.dataset.l); show('start'); drawStep();
+      sayAloud(`${T().hello}. ${T().welcomeSub}`, b.dataset.l).catch(() => {});
+    }));
+  }
+  if (f.step === 1) {
+    const kin = T().kin;
+    $('s-roles').innerHTML = kin.map((k) => `<button type="button" class="s-opt${f.called === k ? ' on' : ''}" data-r="${esc(k)}">${esc(k)}</button>`).join('')
+      + `<button type="button" class="s-opt${f.called && !kin.includes(f.called) ? ' on' : ''}" data-r="">${esc(t.other)}</button>`;
+    $('s-roles').querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { f.called = b.dataset.r || $('s-name').value.trim(); drawStep(); }));
+  }
+  if (f.step === 2) {
+    $('s-kname').value = f.cur.name || '';
+    $('s-grades').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((g) => `<button type="button" class="s-opt${f.cur.grade === g ? ' on' : ''}" data-g="${g}">Class ${g}</button>`).join('');
+    $('s-grades').querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => { f.cur.name = $('s-kname').value.trim(); f.cur.grade = Number(b.dataset.g); drawStep(); }));
+    $('s-boards').innerHTML = BOARDS.map((x) => `<button type="button" class="s-opt${f.cur.board === x ? ' on' : ''}" data-b="${esc(x)}">${esc(x === 'Other' ? t.other : x)}</button>`).join('');
+    $('s-boards').querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { f.cur.name = $('s-kname').value.trim(); f.cur.board = b.dataset.b; drawStep(); }));
+    f.cur.hard ||= [];
+    $('s-hard').innerHTML = SUBJECTS.map((x) => `<button type="button" class="s-opt${f.cur.hard.includes(x) ? ' on' : ''}" data-h="${esc(x)}">${esc(x)}</button>`).join('');
+    $('s-hard').querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click', () => {
+      f.cur.name = $('s-kname').value.trim();
+      const h = b.dataset.h; f.cur.hard = f.cur.hard.includes(h) ? f.cur.hard.filter((x) => x !== h) : [...f.cur.hard, h]; drawStep();
+    }));
+    $('s-kids').innerHTML = f.kids.map((k, i) => `<span class="kid">${esc(k.name)}${k.grade ? ` · Class ${k.grade}` : ''} <button type="button" class="x" data-x="${i}" aria-label="Remove">×</button></span>`).join('');
+    $('s-kids').querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', () => { f.kids.splice(Number(b.dataset.x), 1); drawStep(); }));
+    $('s-addkid').hidden = f.kids.length >= 3;
+  }
+}
+
+function takeKid() {
+  const f = flowState;
+  f.cur.name = $('s-kname').value.trim().slice(0, 20);
+  if (!f.cur.name) return false;
+  f.kids.push({ ...f.cur });
+  f.cur = { name: '', grade: null, board: '', hard: [] };
+  return true;
+}
+
+function saveFlow() {
+  const f = flowState;
+  const old = children();
+  const list = f.kids.slice(0, 4).map((k, i) => ({ id: k.id || (old.find((c) => c.name === 'Child 1') && i === 0 ? 'c1' : 'c' + (Date.now() % 100000 + i)), name: k.name, grade: k.grade || null, board: k.board || '', hard: k.hard || [] }));
+  if (list.length) { store.set('children', list); if (!list.some((c) => c.id === store.get('child', 'c1'))) store.set('child', list[0].id); }
+  store.set('profile', { called: f.called, name: $('s-name').value.trim().slice(0, 30), onboarded: true });
+}
+
+$('s-next').addEventListener('click', () => {
+  const f = flowState;
+  if (f.step === 1) { f.name = $('s-name').value.trim(); if (!f.called) f.called = f.name; }
+  if (f.step === 2) {
+    if ($('s-kname').value.trim()) takeKid();
+    if (!f.kids.length) { $('s-kname').focus(); return; }
+    saveFlow();
+  }
+  f.step = Math.min(STEPS.length - 1, f.step + 1); drawStep();
+});
+$('s-back').addEventListener('click', () => { flowState.step = Math.max(0, flowState.step - 1); drawStep(); });
+$('s-addkid').addEventListener('click', () => { if (takeKid()) drawStep(); else $('s-kname').focus(); });
+$('s-go').addEventListener('click', () => { renderHome(); show('home'); $('snap').click(); });
+$('s-sample').addEventListener('click', () => { renderHome(); show('home'); $('try-page').click(); });
+$('open-profile').addEventListener('click', () => startFlow(true));
+$('s-wipe').addEventListener('click', () => { $('s-sure').hidden = false; });
+$('s-wipe-no').addEventListener('click', () => { $('s-sure').hidden = true; });
+$('s-wipe-yes').addEventListener('click', () => { try { localStorage.clear(); } catch {} location.reload(); });
+
 // Installable app (PWA): register the service worker; offer "Add to home screen" when the browser allows it.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -841,3 +955,4 @@ $('install').addEventListener('click', async () => { if (!installEv) return; ins
 dress();
 applyLang();
 renderHome();
+if (!store.get('profile', {}).onboarded) startFlow(false);

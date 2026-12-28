@@ -407,3 +407,28 @@ body{margin:0;background:var(--sf-2)}
 #sum-t .ask ol{margin:6px 0 0 18px;padding:0}
 #sum-t .ask li{margin:4px 0}
 #sum-t .ask small{display:block;opacity:.7}
+/* onboarding and profile */
+.start .s-pane{display:flex;flex-direction:column;gap:12px;padding:8px 4px}
+.start .s-h{font-family:'Instrument Serif',serif;font-weight:400;font-size:34px;margin:4px 0 0;color:var(--black)}
+.start .s-q{font-weight:var(--w-medium);margin:10px 0 0;color:var(--tx)}
+.start .s-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.start .s-chips{display:flex;flex-wrap:wrap;gap:8px}
+.start .s-opt{min-height:44px;border:none;border-radius:var(--r-full);padding:10px 16px;font:inherit;font-size:16px;background:#fff;color:var(--black);box-shadow:var(--shadow-btn-outline);cursor:pointer}
+.start .s-opt.on{background:linear-gradient(180deg,var(--slate),var(--black));color:#fff}
+.start .s-l{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--grey-700)}
+.start .s-l input{min-height:44px;border-radius:14px;border:1px solid var(--grey-200,#e3e3e3);padding:10px 14px;font:inherit;font-size:16px;background:#fff}
+.start .s-kids{display:flex;flex-wrap:wrap;gap:6px}
+.start .s-kids .x{border:none;background:none;font:inherit;cursor:pointer;color:var(--grey-700)}
+.start .s-card{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:var(--shadow-btn-outline)}
+.start .s-card .gtile{flex:0 0 44px;height:44px;border-radius:12px;overflow:hidden}
+.start .s-card .gtile img{width:100%;height:100%;object-fit:cover}
+.start .s-nav{display:flex;justify-content:space-between;margin-top:auto;padding-top:12px}
+.start .btn{justify-content:center}
+.start .danger{color:#b42318;margin-top:8px}
+.start .s-sure{background:#fff4f2;border-radius:14px;padding:12px}
+#open-profile{margin-top:6px}
+.start #s-next{margin-left:auto}
+.start .s-data{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:var(--shadow-btn-outline);font-size:14px}.start .s-data p{margin:4px 0 0;color:var(--grey-700)}
+.notehw{background:#fff8e6;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4}
+#a-page{display:block;white-space:normal;background:none;box-shadow:none;padding:0}
+#a-page .kids{display:inline-flex;flex-wrap:wrap;gap:6px}
