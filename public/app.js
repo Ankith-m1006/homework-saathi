@@ -765,6 +765,10 @@ function upcomingNotes() {
 }
 function renderNotes() {
   const list = upcomingNotes();
+  // Today and tomorrow from the teacher's notes, at the top of home, so nothing is remembered too late.
+  const soon = list.filter((x) => x.date && x.date <= isoDay(new Date(Date.now() + 864e5)));
+  $('due-soon').hidden = !soon.length;
+  $('due-soon').innerHTML = soon.slice(0, 3).map((x) => `<p><b>⏰ ${esc(dayLabel(x.date).split(',')[0])}:</b> ${esc(x.subject ? x.subject + ' ' : '')}${esc(KIND_EN[x.kind] || 'note').toLowerCase()} · ${esc(x.what_local || x.what)}</p>`).join('');
   $('n-list').innerHTML = list.slice(0, 5).map((x) => `<li><span class="k ${esc(x.kind)}">${esc(KIND_EN[x.kind] || 'Note')}</span>
     <span class="w">${esc(x.subject ? x.subject + ': ' : '')}${esc(x.what)}${x.what_local ? `<small>${esc(x.what_local)}</small>` : ''}
       <span class="d">${esc(dayLabel(x.date))}${x.kind === 'test' && x.topics?.length ? ` · <button class="linkbtn2 rv" type="button" data-rev="${esc(x.id)}">Revise ${esc(x.topics.map((t) => t.split(': ')[1]).join(', '))}</button>` : ''}</span></span>

@@ -433,3 +433,4 @@ body{margin:0;background:var(--sf-2)}
 #a-page{display:block;white-space:normal;background:none;box-shadow:none;padding:0}
 #a-page .kids{display:inline-flex;flex-wrap:wrap;gap:6px}
 .pickline{margin:-4px 0 0;text-align:center;font-size:13px}
+.duesoon{background:#fff1e0;border-radius:14px;padding:8px 12px;margin:0 0 10px;font-size:14px;line-height:1.4}.duesoon p{margin:2px 0}
