@@ -7,6 +7,33 @@ export const LANGS = {
   'bn-IN': 'Bengali', 'gu-IN': 'Gujarati', 'pa-IN': 'Punjabi', 'od-IN': 'Odia', 'en-IN': 'English',
 };
 
+// The Unicode block of each language's script. A live check of all 10 languages (eval/languages.mjs) found Telugu
+// explained entirely in English and Marathi with an empty "spoken" text, so the spoken text is now checked.
+export const SCRIPT = {
+  'kn-IN': [0x0c80, 0x0cff], 'hi-IN': [0x0900, 0x097f], 'mr-IN': [0x0900, 0x097f], 'ta-IN': [0x0b80, 0x0bff],
+  'te-IN': [0x0c00, 0x0c7f], 'ml-IN': [0x0d00, 0x0d7f], 'bn-IN': [0x0980, 0x09ff], 'gu-IN': [0x0a80, 0x0aff],
+  'pa-IN': [0x0a00, 0x0a7f], 'od-IN': [0x0b00, 0x0b7f],
+};
+
+// Share of letters in the language's own script (English school words inside the sentence are allowed).
+export function scriptShare(text, lang) {
+  const r = SCRIPT[lang];
+  if (!r) return 1;
+  let inS = 0, letters = 0;
+  for (const ch of String(text || '')) {
+    if (!/\p{L}|\p{M}/u.test(ch)) continue;
+    letters++;
+    const c = ch.codePointAt(0);
+    if (c >= r[0] && c <= r[1]) inS++;
+  }
+  return letters ? inS / letters : 0;
+}
+
+export function speaksLanguage(data, lang) {
+  const spoken = String(data?.spoken || '');
+  return spoken.trim().length >= 40 && scriptShare(spoken, lang) >= 0.5;
+}
+
 export const EXPLAIN_SCHEMA = {
   name: 'explanation',
   schema: {
@@ -77,9 +104,11 @@ export async function explainPage(image, { mime = 'image/jpeg', lang = 'kn-IN', 
   let data, usage;
   for (let attempt = 0; attempt < 2; attempt++) {
     ({ data, usage } = await sarvam.chat({ messages: explainPrompt(parsed.markdown, kind, lang), schema: EXPLAIN_SCHEMA, maxTokens: 4000, temperature: attempt ? 0 : 0.2 }));
-    if (grounded(data, parsed.markdown)) break;
-    console.log(`[explain] not grounded (${data.subject} / ${data.topic_en}), retrying`);
+    const ok = grounded(data, parsed.markdown), says = speaksLanguage(data, lang);
+    if (ok && says) break;
+    console.log(`[explain] ${ok ? '' : `not grounded (${data.subject} / ${data.topic_en}) `}${says ? '' : `spoken not in ${lang} (${String(data.spoken || '').length} chars)`}, retrying`);
   }
+  data = await fixLanguage(data, lang);
   mark('explain');
 
   stage('voicing');
@@ -112,4 +141,21 @@ export function pickKind(raw) {
   const r = Array.isArray(raw) ? raw[0] : raw;
   const c = r?.result?.type || r?.label || r?.type || r?.class || r?.category || r?.predicted_class || r?.result?.label || r?.pages?.[0]?.label;
   return typeof c === 'string' ? c.toLowerCase() : null;
+}
+
+// Last resort when 105B still answers in the wrong language: Sarvam Translate puts the English into the parent's
+// language, so the parent never hears English instead of their own language, and never an empty voice.
+export async function fixLanguage(data, lang) {
+  if (!SCRIPT[lang] || speaksLanguage(data, lang)) return data;
+  const out = { ...data };
+  const english = String(data.spoken || '').trim().length >= 40 ? data.spoken : (data.glance || []).join(' ');
+  if (!english.trim()) return out;
+  try {
+    out.spoken = await sarvam.translate(english, lang, 'en-IN');
+    if (scriptShare(data.topic_local, lang) < 0.5 && data.topic_en) out.topic_local = await sarvam.translate(data.topic_en, lang, 'en-IN');
+    out.translated = true;
+  } catch (e) {
+    console.log('[explain] translate fallback failed', e.message);
+  }
+  return out;
 }

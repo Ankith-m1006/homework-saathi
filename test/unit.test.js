@@ -251,3 +251,12 @@ test('diary dates: a day and month with no year is the next one; weekdays are na
   assert.match(weekAhead(t), /^Sunday 2026-12-27/);
   assert.deepEqual(cleanItems([{ kind: 'x', what: 'a', date: 'soon' }, { what: '' }], t), [{ kind: 'other', subject: '', what: 'a', what_local: '', date: '' }]);
 });
+
+test('spoken text must be in the parent language (live: Telugu came back in English, Marathi empty)', async () => {
+  const { scriptShare, speaksLanguage } = await import('../src/explain.js');
+  assert.ok(scriptShare('ఈ పేజీ భిన్నాల గురించి. పై సంఖ్య numerator.', 'te-IN') > 0.6);
+  assert.ok(!speaksLanguage({ spoken: 'This page is about fractions. A fraction is a part of a whole.' }, 'te-IN'));
+  assert.ok(!speaksLanguage({ spoken: 'छ.' }, 'mr-IN'));
+  assert.ok(speaksLanguage({ spoken: 'बच्चे को बताओ कि fraction का मतलब एक whole का हिस्सा होता है। ऊपर वाले नंबर को numerator कहते हैं।' }, 'hi-IN'));
+  assert.ok(speaksLanguage({ spoken: 'This page is about fractions. A fraction is a part of a whole.' }, 'en-IN'));
+});
