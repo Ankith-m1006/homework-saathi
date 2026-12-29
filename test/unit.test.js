@@ -314,3 +314,13 @@ test('translated hints never guess the child is a girl or a boy', async () => {
   assert.equal(childNeutral('इस प्रश्न के बारे में अपनी बेटी से पूछें', 'hi-IN'), 'इस प्रश्न के बारे में अपने बच्चे से पूछें');
   assert.equal(childNeutral('ask your child', 'en-IN'), 'ask your child');
 });
+
+test('child word stays neutral in the other languages too', async () => {
+  const { childNeutral } = await import('../src/sarvam.js');
+  assert.equal(childNeutral('మీ అమ్మాయిని మళ్లీ నాణేలను లెక్కించమని అడగండి.', 'te-IN'), 'మీ బిడ్డను మళ్లీ నాణేలను లెక్కించమని అడగండి.');
+  assert.equal(childNeutral('तुमच्या मुलीला विचारा', 'mr-IN'), 'तुमच्या पाल्याला विचारा');
+  assert.equal(childNeutral('আপনার মেয়েকে জিজ্ঞাসা করুন', 'bn-IN'), 'আপনার সন্তানকে জিজ্ঞাসা করুন');
+  assert.equal(childNeutral('আপনার \u09AE\u09C7\u09DF\u09C7\u0995\u09C7 বলুন', 'bn-IN'), 'আপনার সন্তানকে বলুন'); // precomposed য় as Translate sends it
+  assert.equal(childNeutral('ਆਪਣੀ ਬੱਚੀ ਨੂੰ ਪੁੱਛੋ', 'pa-IN'), 'ਆਪਣੇ ਬੱਚੇ ਨੂੰ ਪੁੱਛੋ');
+  assert.equal(childNeutral('ଆପଣଙ୍କ ଝିଅକୁ କୁହନ୍ତୁ', 'od-IN'), 'ଆପଣଙ୍କ ପିଲାକୁ କୁହନ୍ତୁ');
+});
