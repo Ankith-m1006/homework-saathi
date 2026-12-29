@@ -307,3 +307,10 @@ test('page language: Kannada- and Hindi-medium pages are read in their own langu
   assert.equal(pageLanguage('पाठ 2: हमारे आसपास के पौधे', 'kn-IN'), 'hi-IN');
   assert.equal(pageLanguage('# Chapter 6: Plants Around Us\n1. Name two parts (ಭಾಗ) of a plant.', 'kn-IN'), 'en-IN');
 });
+
+test('translated hints never guess the child is a girl or a boy', async () => {
+  const { childNeutral } = await import('../src/sarvam.js');
+  assert.equal(childNeutral('ನಿಮ್ಮ ಮಗಳನ್ನು ಕೇಳಿ: ನಿಮಗೆ ಈ ಉತ್ತರ ಹೇಗೆ ಸಿಕ್ಕಿತು?', 'kn-IN'), 'ನಿಮ್ಮ ಮಗುವನ್ನು ಕೇಳಿ: ನಿಮಗೆ ಈ ಉತ್ತರ ಹೇಗೆ ಸಿಕ್ಕಿತು?');
+  assert.equal(childNeutral('इस प्रश्न के बारे में अपनी बेटी से पूछें', 'hi-IN'), 'इस प्रश्न के बारे में अपने बच्चे से पूछें');
+  assert.equal(childNeutral('ask your child', 'en-IN'), 'ask your child');
+});

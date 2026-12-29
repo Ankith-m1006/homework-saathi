@@ -247,6 +247,23 @@ function lessonText(r) {
   lines.push('', '— Homework Saathi');
   return lines.join('\n');
 }
+async function shareText(text) {
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+// a check: the score, what was wrong, and the question to ask, so the other parent can follow up too
+$('c-share').addEventListener('click', () => {
+  const r = lastCheck; if (!r) return;
+  const kid = currentChild().name && currentChild().name !== 'Child 1' ? currentChild().name : 'Homework';
+  const lines = [`${kid}: ${r.right} of ${r.of} right (Homework Saathi)`];
+  for (const it of r.items || []) if (it.status === 'wrong') lines.push(`Q${String(it.n).replace(/^q/i, '')}: ${it.feedback?.ask_local || it.feedback?.ask_en || 'look again'}`);
+  shareText(lines.join('\n'));
+});
+let lastSummary = null;
+$('sum-share').addEventListener('click', () => {
+  if (!lastSummary) return;
+  shareText([lastSummary.text, ...(lastSummary.ask || []).map((q, i) => `${i + 1}. ${q.local}`)].join('\n'));
+});
 $('l-share').addEventListener('click', async () => {
   const r = currentLesson; if (!r) return;
   const text = lessonText(r);
@@ -614,6 +631,7 @@ $('summary').addEventListener('click', async () => {
   $('sum-t').textContent = 'Making your summary…';
   try {
     const j = await postJSON(`/api/summary?lang=${encodeURIComponent(lang.value)}`, { facts: weekFacts() });
+    lastSummary = j; $('sum-share-p').hidden = false;
     const ask = (j.ask || []).map((q) => `<li><span class="kn">${esc(q.local)}</span><small>${esc(q.en)}</small></li>`).join('');
     $('sum-t').innerHTML = `${esc(T().playingAgain)}<span class="said">${esc(j.text)}</span>` + (ask ? `<span class="ask"><b>${esc(T().twoThings)}</b><ol>${ask}</ol></span>` : '');
     stopAudio(); const a = $('sum-audio'); a.src = `data:${j.audioType};base64,${j.audio}`; a.play().catch(() => {});
@@ -966,6 +984,8 @@ function saveFlow() {
   const old = children();
   const list = f.kids.slice(0, 4).map((k, i) => ({ id: k.id || (old.find((c) => c.name === 'Child 1') && i === 0 ? 'c1' : 'c' + (Date.now() % 100000 + i)), name: k.name, grade: k.grade || null, board: k.board || '', hard: k.hard || [] }));
   if (list.length) { store.set('children', list); if (!list.some((c) => c.id === store.get('child', 'c1'))) store.set('child', list[0].id); }
+  // a child removed from the profile takes their diary, notes, practice and teaching log with them
+  if (list.length) for (const c of old) if (!list.some((k) => k.id === c.id)) for (const p of ['diary', 'notes', 'practice', 'teach']) { try { localStorage.removeItem(`${p}:${c.id}`); } catch {} }
   store.set('profile', { called: f.called, name: $('s-name').value.trim().slice(0, 30), onboarded: true });
 }
 

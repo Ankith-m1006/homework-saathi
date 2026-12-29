@@ -3,7 +3,7 @@ import http from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
-import { loadEnv, speak, listen } from './src/sarvam.js';
+import { loadEnv, speak, listen, childNeutral } from './src/sarvam.js';
 import { allow, clientIp, capMessage } from './src/caps.js';
 import { makePractice, checkPractice, checkWord } from './src/practice.js';
 import { explainPage, LANGS } from './src/explain.js';
@@ -49,7 +49,12 @@ function startJob(flow, img, mime, lang, extra = {}) {
   const job = { stage: 'reading', started: Date.now() };
   jobs.set(id, job);
   setTimeout(() => jobs.delete(id), 30 * 60 * 1000).unref();
-  if (existsSync(file)) { Object.assign(job, { stage: 'done', result: { ...JSON.parse(readFileSync(file, 'utf8')), cached: true } }); return id; }
+  if (existsSync(file)) {
+    const hit = JSON.parse(readFileSync(file, 'utf8'));
+    // results cached before the child-neutral fix: same clean-up on the way out
+    for (const it of hit.items || []) if (it.feedback) for (const k of ['ask_local', 'what_went_wrong_local']) it.feedback[k] = childNeutral(it.feedback[k], lang);
+    Object.assign(job, { stage: 'done', result: { ...hit, cached: true } }); return id;
+  }
   if (extra.ip) { const c = allow('photo', extra.ip); if (!c.ok) { Object.assign(job, { stage: 'error', error: capMessage(c) }); return id; } }
   FLOWS[flow](img, { mime, lang, ...extra, stage: (s) => { job.stage = s; } })
     // A check that found no answers may be a one-off bad read: don't cache it, so a retry can do better.

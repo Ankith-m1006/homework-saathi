@@ -172,7 +172,19 @@ export async function detectLanguage(input) {
 
 export async function translate(input, target = 'kn-IN', source = 'en-IN') {
   const r = await call('/translate', { json: { input: input.slice(0, 2000), source_language_code: source, target_language_code: target, model: MODELS.translate } });
-  return r.translated_text;
+  return childNeutral(r.translated_text, target);
+}
+
+// Sarvam Translate picks a gender for "your child" ("ask your child" -> "ask your daughter", seen live in Kannada and
+// Hindi). The app never knows, and never needs to: the child word is put back to the neutral one.
+const NEUTRAL = {
+  'kn-IN': [[/ಮಗಳನ್ನು|ಮಗನನ್ನು/g, 'ಮಗುವನ್ನು'], [/ಮಗಳಿಗೆ|ಮಗನಿಗೆ/g, 'ಮಗುವಿಗೆ'], [/ಮಗಳಿಂದ|ಮಗನಿಂದ/g, 'ಮಗುವಿನಿಂದ'], [/ಮಗಳ(?=\s)|ಮಗನ(?=\s)/g, 'ಮಗುವಿನ'], [/ಮಗಳು|ಮಗನು/g, 'ಮಗು']],
+  'hi-IN': [[/अपनी बेटी|अपने बेटे/g, 'अपने बच्चे'], [/बेटी से|बेटे से/g, 'बच्चे से'], [/बेटी को|बेटे को/g, 'बच्चे को'], [/बेटी की|बेटे की/g, 'बच्चे की'], [/बेटी का|बेटे का/g, 'बच्चे का']],
+};
+export function childNeutral(text, lang) {
+  let t = String(text ?? '');
+  for (const [re, to] of NEUTRAL[lang] || []) t = t.replace(re, to);
+  return t;
 }
 
 // ---------- tiny ZIP reader (stored + deflate), so we need no dependencies ----------
