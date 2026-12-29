@@ -100,7 +100,7 @@ export async function weeklySummary(rawFacts, { lang = 'kn-IN' } = {}) {
       messages: [
         { role: 'system', content: `Write a warm 1-minute spoken summary (about 120 words) for a parent, in simple spoken ${L}, about their child's homework week.
 Use ONLY the facts given. Do not add any number, topic or event that is not in the facts. Write every number in digits (4, not four).
-Speak TO the parent as "you". The child did the homework; the parent learned the school words ("you met 6 new words") and practised teaching (teach_backs: how many key points the parent explained). Order: days done, what went well, what to practise next week (from weak), the parent's own new school words. End with one line of encouragement for the parent. No lists, no headings, no symbols.` },
+Speak TO the parent as "you". If parent_called is given (what the child calls them, e.g. Amma), start by greeting them with it; never greet them as "you" alone. The child did the homework; the parent learned the school words ("you met 6 new words") and practised teaching (teach_backs: how many key points the parent explained). Order: days done, what went well, what to practise next week (from weak), the parent's own new school words. End with one line of encouragement for the parent. No lists, no headings, no symbols.` },
         { role: 'user', content: JSON.stringify(f) },
       ],
     });

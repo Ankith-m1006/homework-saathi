@@ -38,12 +38,15 @@ function dress(root = document) {
 
 // ---------- views ----------
 const views = ['home', 'work', 'lesson', 'check', 'ask', 'practice', 'words', 'teach', 'start'];
+let curView = 'home';
 function show(v, fromHistory = false) {
   views.forEach((x) => { $('v-' + x).hidden = x !== v; }); window.scrollTo(0, 0); if (v !== 'lesson') stopAudio();
   // The phone's Back button goes back a screen instead of closing the app.
-  if (!fromHistory) { if (v === 'home') history.replaceState({ v }, ''); else history.pushState({ v }, ''); }
+  // The "working" screen is replaced by its result, so Back never lands on a stale spinner.
+  if (!fromHistory) { if (v === 'home' || curView === 'work') history.replaceState({ v }, ''); else history.pushState({ v }, ''); }
+  curView = v;
 }
-addEventListener('popstate', (e) => { const v = e.state?.v || 'home'; if (v === 'home') renderHome(); show(views.includes(v) ? v : 'home', true); });
+addEventListener('popstate', (e) => { let v = e.state?.v || 'home'; if (v === 'work' || !views.includes(v)) v = 'home'; if (v === 'home') renderHome(); show(v, true); });
 document.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => { renderHome(); show('home'); }));
 
 // ---------- language ----------
@@ -614,6 +617,7 @@ function weekFacts() {
   const words = wordBank();
   return {
     child: currentChild().name === 'Child 1' ? '' : currentChild().name,
+    parent_called: store.get('profile', {}).called || '',
     hard_subjects: currentChild().hard || [],
     days_done: days,
     pages: wk.filter((d) => d.kind !== 'answer_sheet').map((d) => ({ subject: d.subject, topic: d.topic_en })),
