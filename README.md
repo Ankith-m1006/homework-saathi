@@ -16,6 +16,7 @@ Built for the Sarvam AI Year-End Hackathon, track **Learn a New Skill**: the ski
 
 - **Try it live:** https://saathi.100-59-236-227.sslip.io
 - **Demo clip (16 s):** [docs/saathi-checkpoint2.mp4](docs/saathi-checkpoint2.mp4). A photo of a diary page becomes dated reminders and a Kannada voice summary. The waiting part is sped up and the clip says so; the real run took 14 s.
+- **Demo video (2 min):** https://youtu.be/KBPbV56IPA0. The app recorded on 29 Dec; the Kannada voice is the app's real output.
 - **Teaser video (33 s):** https://x.com/ankithbuilds/status/2136493610837381199. The Kannada voice is the app's real output (Bulbul v4).
 
 ## What it does
