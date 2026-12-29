@@ -287,16 +287,16 @@ document.querySelectorAll('.wave').forEach((w) => {
 });
 
 // ---------- answers ----------
-const BADGE = { right: ['ok', 'Right'], wrong: ['no', 'Wrong'], unsure: ['maybe', 'Unsure'], look: ['inf', 'You look'] };
+const BADGE = { right: ['ok', 'bRight'], wrong: ['no', 'bWrong'], unsure: ['maybe', 'bUnsure'], look: ['inf', 'bLook'] };
 function openCheck(r) {
   lastCheck = r;
   const pct = r.of ? Math.round((r.right / r.of) * 100) : 0;
   $('c-ring').style.background = `conic-gradient(var(--green-600) 0 ${pct}%,var(--grey-200) ${pct}% 100%)`;
   $('c-score').textContent = `${r.right}/${r.of}`;
-  $('c-sub').textContent = r.noAnswers ? "No written answers on this photo. Take a photo of the page your child wrote on." : "Read from your child's handwriting and checked one by one.";
+  $('c-sub').textContent = r.noAnswers ? T().noWritten : T().checkedOne;
   $('c-line').textContent = r.noAnswers ? T().noAnswers : T().ofRight(r.right, r.of);
   $('c-qs').innerHTML = r.items.map((it) => {
-    const [cls, word] = BADGE[it.status] || BADGE.unsure;
+    const [cls, wk] = BADGE[it.status] || BADGE.unsure; const word = T()[wk];
     const flag = it.status === 'wrong' ? ' flag' : it.status === 'unsure' ? ' unsure' : '';
     const conf = Math.round((it.confidence || 0) * 100);
     let extra = '';
@@ -307,7 +307,7 @@ function openCheck(r) {
   }).join('');
   const w = r.items.find((it) => it.status === 'wrong' && it.feedback);
   $('c-ask').hidden = !w;
-  if (w) { $('c-ask-t').textContent = `Ask your child about Q${String(w.n).replace(/^q/i, '')}`; $('c-ask-k').textContent = w.feedback.ask_local; $('c-ask-e').textContent = w.feedback.ask_en; }
+  if (w) { $('c-ask-t').textContent = `Q${String(w.n).replace(/^q/i, '')} · ${T().askChildQ}`; $('c-ask-k').textContent = w.feedback.ask_local; $('c-ask-e').textContent = w.feedback.ask_en; }
   $('c-page').textContent = r.page || '';
   $('c-meta').textContent = r.timings ? `Photo to result: ${((r.timings.feedback || 0) / 1000).toFixed(1)} s · below ${Math.round(r.unsureBelow * 100)}% confidence we ask you to check` : '';
   show('check');
@@ -343,7 +343,7 @@ function addBubble(cls, html) { $('a-hint').hidden = true; const d = document.cr
 async function ask(payload) {
   const me = addBubble('me', payload.text ? esc(payload.text) : payload.heard ? `${esc(payload.heard)}<small>You · live captions</small>` : '<span class="kn">…</span>');
   const ai = addBubble('ai', `<span class="sub">${esc(T().listening)}…</span>`);
-  $('a-st').textContent = 'Working…';
+  $('a-st').textContent = T().working + '…';
   try {
     const opts = payload.audio ? { headers: { 'content-type': payload.audio.type.split(';')[0] || 'audio/webm' }, body: payload.audio } : { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: payload.text }) };
     const gr = currentChild().grade ? `&grade=${currentChild().grade}` : '';
@@ -545,7 +545,7 @@ $('p-check').addEventListener('click', async () => {
   $('p-st').textContent = 'Checking…';
   try {
     const { items: res } = await postJSON('/api/practice/check', { items });
-    res.forEach((r, i) => { const b = $('p-qs').querySelector(`[data-b="${i}"]`); const [cls, word] = BADGE[r.status] || BADGE.unsure; b.className = 'badge ' + cls; b.textContent = items[i].child_answer ? word : '—'; b.hidden = false; });
+    res.forEach((r, i) => { const b = $('p-qs').querySelector(`[data-b="${i}"]`); const [cls, wk] = BADGE[r.status] || BADGE.unsure; const word = T()[wk]; b.className = 'badge ' + cls; b.textContent = items[i].child_answer ? word : '—'; b.hidden = false; });
     const right = res.filter((r) => r.status === 'right').length;
     $('p-st').textContent = `${right} of ${res.length} right.${right === res.length ? ' Well done!' : ' For a wrong one, ask your child to show it with rotis or coins.'}`;
     const log = store.get(pk(), []); log.unshift({ at: Date.now(), concept: practice.concept, right, of: res.length }); store.set(pk(), log.slice(0, 50));
@@ -597,7 +597,7 @@ $('summary').addEventListener('click', async () => {
   try {
     const j = await postJSON(`/api/summary?lang=${encodeURIComponent(lang.value)}`, { facts: weekFacts() });
     const ask = (j.ask || []).map((q) => `<li><span class="kn">${esc(q.local)}</span><small>${esc(q.en)}</small></li>`).join('');
-    $('sum-t').innerHTML = `Playing · tap to hear again<span class="said">${esc(j.text)}</span>` + (ask ? `<span class="ask"><b>Two things to ask your child this week</b><ol>${ask}</ol></span>` : '');
+    $('sum-t').innerHTML = `${esc(T().playingAgain)}<span class="said">${esc(j.text)}</span>` + (ask ? `<span class="ask"><b>${esc(T().twoThings)}</b><ol>${ask}</ol></span>` : '');
     stopAudio(); const a = $('sum-audio'); a.src = `data:${j.audioType};base64,${j.audio}`; a.play().catch(() => {});
   } catch (e) { $('sum-t').textContent = e.message; }
   sumBusy = false;

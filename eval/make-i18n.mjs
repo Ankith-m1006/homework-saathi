@@ -102,7 +102,19 @@ const SRC5 = {
   askGeneral: ['Ask anything about schoolwork. For a page, take a photo or pick it above.', null],
   listening: ['Listening', null],
 };
-const BATCHES = [SRC, SRC2, SRC3, SRC4, SRC5];
+const SRC6 = {
+  bRight: ['Right', null],
+  bWrong: ['Wrong', null],
+  bUnsure: ['Not sure', null],
+  bLook: ['Please check this one yourself', null],
+  askChildQ: ['Ask about this question', null],
+  checkedOne: ['Each answer was read from the handwriting and checked.', null],
+  noWritten: ['No written answers on this photo. Take a photo of the answer page.', null],
+  playingAgain: ['Playing. Tap to hear again', null],
+  twoThings: ['Two things to ask this week', null],
+  working: ['Working', null],
+};
+const BATCHES = [SRC, SRC2, SRC3, SRC4, SRC5, SRC6];
 const keys = BATCHES.flatMap((b) => Object.keys(b));
 const ALL = Object.assign({}, ...BATCHES);
 const inputOf = (b) => Object.keys(b).map((k, i) => `${i + 1}. ${b[k][0]}`).join('\n');
@@ -115,7 +127,7 @@ const ascii = (s) => s.replace(/[\u0966-\u096F\u09E6-\u09EF\u0A66-\u0A6F\u0AE6-\
 // Lines come back numbered, after an optional preamble ("Translation:"); sometimes without numbers at all,
 // then they are taken in order only if the count matches exactly. A closing full stop or danda is dropped
 // from labels; the two real sentences keep theirs. Odia replies write the danda as ' |'.
-const KEEP_STOP = new Set(['unsure', 'right', 'teachIntro', 'tooShort', 'welcomeSub', 'tour1', 'tour2', 'tour3', 'deleteSure', 'pickLang', 'youAre', 'childClass', 'board', 'hardSubjects', 'dataNote', 'unreadable', 'offline', 'notHomework', 'askGeneral']);
+const KEEP_STOP = new Set(['unsure', 'right', 'teachIntro', 'tooShort', 'welcomeSub', 'tour1', 'tour2', 'tour3', 'deleteSure', 'pickLang', 'youAre', 'childClass', 'board', 'hardSubjects', 'dataNote', 'unreadable', 'offline', 'notHomework', 'askGeneral', 'checkedOne', 'noWritten']);
 function parse(text, n, bkeys) {
   const all = ascii(text).replace(/ \|/g, '।').split('\n').map((l) => l.trim()).filter(Boolean);
   let out = [];
