@@ -66,16 +66,34 @@ function setLang(v) {
 lang.addEventListener('change', () => setLang(lang.value));
 
 // ---------- home ----------
+let diaryAll = false;
 function renderHome() {
   const d = new Date();
   $('today').innerHTML = `<span class="kn">${esc(T().today)}</span> · Today, ${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}`;
   const diary = store.get(dk(), []);
   const CROP = ['scallop', 'cusp', 'star6'];
-  $('diary').innerHTML = diary.slice(0, 6).map((e, i) => `<button class="hw" type="button" data-i="${i}" style="width:100%;border:none;font:inherit;text-align:left;cursor:pointer">
+  // The diary: the latest 6, or all of them; each entry can be moved to another child or deleted (in-page confirm).
+  const shown = diaryAll ? diary : diary.slice(0, 6);
+  const others = children().filter((c) => c.id !== currentChild().id && c.name !== 'Child 1');
+  $('diary').innerHTML = shown.map((e, i) => `<div class="hwrow"><button class="hw" type="button" data-i="${i}" style="width:100%;border:none;font:inherit;text-align:left;cursor:pointer">
       <span class="crop em" aria-hidden="true"><img class="mot" src="assets/${CROPS[i % CROPS.length]}" alt=""></span>
       <div><div class="t">${esc(e.subject)} · ${esc(e.topic_en)}</div><div class="m">${esc(when(e.at))} · ${esc(kindLabel(e.kind))}</div></div>
-      ${e.kind === 'answer_sheet' ? `<span class="badge ${e.result.right === e.result.of ? 'ok' : 'maybe'}">${e.result.right} of ${e.result.of}</span>` : '<span class="badge inf">Explained</span>'}</button>`).join('');
+      ${e.kind === 'answer_sheet' ? `<span class="badge ${e.result.right === e.result.of ? 'ok' : 'maybe'}">${e.result.right} of ${e.result.of}</span>` : '<span class="badge inf">Explained</span>'}</button>
+      <button class="hwmore" type="button" data-m="${i}" aria-label="More for ${esc(e.topic_en)}">⋯</button>
+      <div class="hwmenu" data-menu="${i}" hidden>${others.map((c) => `<button type="button" class="linkbtn2" data-mv="${i}" data-to="${esc(c.id)}">Move to ${esc(c.name)}</button>`).join(' ')}
+        <button type="button" class="linkbtn2" data-del="${i}">Delete</button><span data-sure="${i}" hidden> Delete this page from the diary? <button type="button" class="linkbtn2" data-yes="${i}">Yes, delete</button> <button type="button" class="linkbtn2" data-no="${i}">Keep</button></span></div></div>`).join('')
+    + (diary.length > 6 ? `<p style="text-align:center"><button type="button" class="linkbtn2" id="diary-all">${diaryAll ? 'Show fewer' : `Show all ${diary.length} pages`}</button></p>` : '');
   $('diary').querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { const e = diary[Number(b.dataset.i)]; e.kind === 'answer_sheet' ? openCheck(e.result) : openLesson(e.result); }));
+  const q = (a, i) => $('diary').querySelector(`[${a}="${i}"]`);
+  $('diary').querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { const m = q('data-menu', b.dataset.m); m.hidden = !m.hidden; }));
+  $('diary').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { q('data-sure', b.dataset.del).hidden = false; }));
+  $('diary').querySelectorAll('[data-no]').forEach((b) => b.addEventListener('click', () => { q('data-sure', b.dataset.no).hidden = true; }));
+  $('diary').querySelectorAll('[data-yes]').forEach((b) => b.addEventListener('click', () => { const l = store.get(dk(), []); l.splice(Number(b.dataset.yes), 1); store.set(dk(), l); renderHome(); }));
+  $('diary').querySelectorAll('[data-mv]').forEach((b) => b.addEventListener('click', () => {
+    const l = store.get(dk(), []); const [e] = l.splice(Number(b.dataset.mv), 1); store.set(dk(), l);
+    const k = `diary:${b.dataset.to}`; store.set(k, [e, ...store.get(k, [])].sort((x, y) => y.at - x.at)); renderHome();
+  }));
+  $('diary-all')?.addEventListener('click', () => { diaryAll = !diaryAll; renderHome(); });
   // streak: last 5 days with at least one page
   const days = new Set(diary.map((e) => new Date(e.at).toDateString()));
   const dots = [4, 3, 2, 1, 0].map((k) => { const x = new Date(); x.setDate(x.getDate() - k); return { on: days.has(x.toDateString()), today: k === 0 }; });
